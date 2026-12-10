@@ -10,6 +10,21 @@ A local-first canvas for chaining thoughts by topic. Every map is a plain [JSON 
 - **Made to think with agents.** The app writes an `AGENTS.md` into the folder. Open an agent session in that folder and talk: the agent adds to an existing map or starts a new one, and the app redraws it live, with the agent's cards dashed and signed. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes changes made outside the app too.
 - **Desktop and browser.** The desktop app (Windows, macOS, Linux) and the web app run the same code. In Chrome and Edge the web app opens a real folder; other browsers keep maps in browser storage.
 
+## Download
+
+Installers are on the [Releases](https://github.com/JiHoon777/thoughtline/releases) page.
+
+| System | File |
+| --- | --- |
+| Windows | `Thoughtline_<version>_x64-setup.exe` (or the `.msi`) |
+| macOS, Apple silicon and Intel | `Thoughtline_<version>_universal.dmg` |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
+
+The app is not code-signed yet, so the first launch shows a warning:
+
+- **Windows:** SmartScreen says "Windows protected your PC". Click **More info**, then **Run anyway**.
+- **macOS:** Gatekeeper will not open the app. Open **System Settings → Privacy & Security** and click **Open Anyway**. If macOS says the app is damaged, run `xattr -cr /Applications/Thoughtline.app` once.
+
 ## Thinking with an AI agent
 
 1. Open Thoughtline. It uses `Documents/Thoughtline` unless you pick another folder from the map menu.

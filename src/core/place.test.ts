@@ -1,5 +1,3 @@
-// Where a thought written without coordinates lands (the agent's way of writing a map).
-
 import { describe, expect, it } from 'vitest';
 import { parseCanvas, serializeCanvas } from './format';
 

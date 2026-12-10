@@ -71,7 +71,6 @@ export interface Parsed {
   changed: boolean; // the app filled something in (positions, ids) and should save
 }
 
-// newId makes ids for nodes and edges that came without one (or with a taken one).
 export function parseCanvas(src: string, newId: () => string = uid): Parsed {
   let raw: unknown;
   try {

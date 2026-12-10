@@ -2,9 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import ko from '../src/i18n/ko';
 import en from '../src/i18n/en';
 import { sample } from '../src/core/sample';
+import { STORAGE_KEY } from '../src/platform/memory';
 
-// Browser storage stands in for the map folder: one localStorage value, { "<map>.canvas": "<file text>" }.
-const FOLDER = 'thoughtline.memory';
 const TOUR = sample('ko');
 
 type Node = { id: string; type: string; text?: string; label?: string; x: number; y: number; width: number };
@@ -13,8 +12,6 @@ type Pt = { x: number; y: number };
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const mapTitle = (page: Page) => page.getByRole('textbox', { name: ko['title.aria'] });
-// A card or a topic title. The play button, the side panel (even closed) and the zoomed-out
-// labels can hold the same words, so only what is visible on the map counts.
 const onMap = (page: Page, text: string) => page.getByRole('main').getByText(text, { exact: true }).filter({ visible: true });
 
 async function openApp(page: Page) {
@@ -30,12 +27,16 @@ async function newMap(page: Page) {
   return ko['map.untitled'];
 }
 
+async function stopWritingAndDeselect(page: Page) {
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+}
+
 async function saved(page: Page, map: string): Promise<Canvas> {
-  const text = await page.evaluate(([key, file]) => JSON.parse(localStorage.getItem(key) ?? '{}')[file], [FOLDER, `${map}.canvas`]);
+  const text = await page.evaluate(([key, file]) => JSON.parse(localStorage.getItem(key) ?? '{}')[file], [STORAGE_KEY, `${map}.canvas`]);
   return JSON.parse(text);
 }
 
-// A map file in words: topic names, thoughts in thinking order, links as "from → to".
 function shape(c: Canvas) {
   const text = new Map(c.nodes.map((n) => [n.id, n.text]));
   return {
@@ -57,7 +58,7 @@ async function writeOutside(page: Page, map: string, text: string) {
     const files = JSON.parse(localStorage.getItem(key) ?? '{}');
     files[file] = text;
     localStorage.setItem(key, JSON.stringify(files));
-  }, [FOLDER, `${map}.canvas`, text]);
+  }, [STORAGE_KEY, `${map}.canvas`, text]);
   await other.close();
 }
 
@@ -105,12 +106,11 @@ test('주제를 만들고 Tab 과 Enter 로 생각을 잇는다', async ({ page 
   await page.getByRole('textbox', { name: ko['empty.aria'] }).fill('운영체제');
   await button(page, ko['empty.go']).click();
   await page.keyboard.type('프로세스');
-  await page.keyboard.press('Tab'); // the next thought, to the right
+  await page.keyboard.press('Tab');
   await page.keyboard.type('스레드');
-  await page.keyboard.press('Enter'); // a sibling below, following the same thought
+  await page.keyboard.press('Enter');
   await page.keyboard.type('코루틴');
-  await page.keyboard.press('Escape'); // done writing
-  await page.keyboard.press('Escape'); // nothing selected, so no side panel listing the same words
+  await stopWritingAndDeselect(page);
 
   await expect(onMap(page, '운영체제')).toBeVisible();
   for (const t of ['프로세스', '스레드', '코루틴']) await expect(onMap(page, t)).toBeVisible();
@@ -127,10 +127,9 @@ test('카드를 끌어 옮기고, 다른 카드에 잇는다', async ({ page }) 
   await page.getByRole('textbox', { name: ko['empty.aria'] }).fill('기억 장치');
   await button(page, ko['empty.go']).click();
   await page.keyboard.type('캐시');
-  await page.keyboard.press('Enter'); // the first thought follows nothing, so no link
+  await page.keyboard.press('Enter');
   await page.keyboard.type('디스크');
-  await page.keyboard.press('Escape'); // done writing
-  await page.keyboard.press('Escape'); // nothing selected, so no side panel
+  await stopWritingAndDeselect(page);
   await expect.poll(async () => shape(await saved(page, map))).toEqual({ topics: ['기억 장치'], thoughts: ['캐시', '디스크'], links: [] });
 
   const disk = onMap(page, '디스크'), DX = -120, DY = 140;

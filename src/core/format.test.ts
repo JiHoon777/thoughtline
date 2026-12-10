@@ -12,8 +12,7 @@ const parse = (src: string) => parseCanvas(src, counter());
 const nodesOf = (text: string) => JSON.parse(text).nodes as Record<string, unknown>[];
 const edgesOf = (text: string) => JSON.parse(text).edges as Record<string, unknown>[];
 
-// What a save keeps: card height and topic box size are left out, since a save fills them in.
-const kept = (d: Doc) => ({
+const withoutDerivedGeometry = (d: Doc) => ({
   sections: d.sections.map(({ id, title, c, rawColor, extra }) => ({ id, title, c, rawColor, extra })),
   thoughts: d.thoughts.map(({ id, sid, text, note, x, y, by, n, extra }) => ({ id, sid, text, note, x, y, by, n, extra })),
   links: d.links,
@@ -30,7 +29,6 @@ const formatError = (src: string) => {
   return null;
 };
 
-// The kinds of file the app opens.
 const OBSIDIAN = file({
   nodes: [
     { id: 'g1', type: 'group', label: '읽을거리', x: -40, y: -80, width: 600, height: 400, color: '#22c55e', styleAttributes: {} },
@@ -64,7 +62,7 @@ describe('읽고 쓰고 다시 읽기', () => {
   it.each(cases)('%s: 같은 문서와 같은 모르는 노드·엣지·필드가 나온다', (_, src) => {
     const first = parse(src).doc, saved = serializeCanvas(first);
     const second = parse(saved).doc;
-    expect(kept(second)).toEqual(kept(first));
+    expect(withoutDerivedGeometry(second)).toEqual(withoutDerivedGeometry(first));
     expect(serializeCanvas(second)).toBe(saved);
   });
 

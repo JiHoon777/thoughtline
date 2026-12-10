@@ -1,20 +1,18 @@
 // @vitest-environment happy-dom
 
 import { folderContract } from '../core/folder.contract';
-import { MemoryFolder } from './memory';
+import { MemoryFolder, STORAGE_KEY } from './memory';
 
-const KEY = 'thoughtline.memory';
 
 folderContract('MemoryFolder', async () => {
   localStorage.clear();
   return {
     fs: new MemoryFolder(),
-    // Another tab of the same browser: it changes storage, and this tab hears a storage event.
-    async outside(file, text) {
-      const files = JSON.parse(localStorage.getItem(KEY) || '{}');
+    async writeOutside(file, text) {
+      const files = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       files[file] = text;
-      localStorage.setItem(KEY, JSON.stringify(files));
-      window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
     },
   };
 });

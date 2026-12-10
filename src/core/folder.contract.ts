@@ -1,12 +1,9 @@
-// What every FolderFS must do, as one set of tests each implementation runs (src/platform/*.test.ts).
-
 import { describe, expect, it, vi } from 'vitest';
 import type { FolderFS } from './folder';
 
 export interface FolderUnderTest {
   fs: FolderFS;
-  // Writes a file the way another program (an agent, another tab) would, past this FolderFS.
-  outside(file: string, text: string): Promise<void>;
+  writeOutside(file: string, text: string): Promise<void>;
 }
 
 export function folderContract(name: string, open: () => Promise<FolderUnderTest>) {
@@ -57,16 +54,16 @@ export function folderContract(name: string, open: () => Promise<FolderUnderTest
     });
 
     it('바깥에서 쓴 파일 이름으로 watch 를 부르고, 그만 보면 더는 부르지 않는다', async () => {
-      const { fs, outside } = await open();
+      const { fs, writeOutside } = await open();
       await fs.write('가.canvas', '하나');
       const seen: string[] = [];
       const stop = await fs.watch((files) => seen.push(...files));
-      await outside('나.canvas', '바깥');
+      await writeOutside('나.canvas', '바깥');
       await vi.waitFor(() => expect(seen).toContain('나.canvas'));
       expect(seen).not.toContain('가.canvas');
       expect(await fs.read('나.canvas')).toBe('바깥');
       stop();
-      await outside('다.canvas', '그 뒤');
+      await writeOutside('다.canvas', '그 뒤');
       expect(seen).not.toContain('다.canvas');
     });
   });

@@ -1,7 +1,5 @@
 import { defineConfig } from '@playwright/test';
 
-// The web build in the installed Google Chrome. Each run builds and serves its own copy:
-// a server already on the port may belong to another checkout.
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,

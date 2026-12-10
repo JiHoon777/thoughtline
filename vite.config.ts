@@ -12,6 +12,5 @@ export default defineConfig({
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   base: './',
   build: { target: 'es2022', outDir: 'dist' },
-  // Only this checkout's src: worktrees under .claude/ hold other branches' tests.
   test: { include: ['src/**/*.test.ts'] },
 });

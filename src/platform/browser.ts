@@ -5,6 +5,7 @@
 import type { FolderFS } from '../core/folder';
 
 const DB = 'thoughtline', STORE = 'handles', KEY = 'folder';
+export const POLL_MS = 1500;
 
 function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -77,7 +78,7 @@ export class BrowserFolder implements FolderFS {
         if (changed.length) onChange(changed);
       } catch {}
       busy = false;
-    }, 1500);
+    }, POLL_MS);
     return () => clearInterval(iv);
   }
   private async stamps() {

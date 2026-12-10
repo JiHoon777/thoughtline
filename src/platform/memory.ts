@@ -3,7 +3,7 @@
 
 import type { FolderFS } from '../core/folder';
 
-const KEY = 'thoughtline.memory';
+export const STORAGE_KEY = 'thoughtline.memory';
 
 export class MemoryFolder implements FolderFS {
   readonly kind = 'memory';
@@ -16,13 +16,13 @@ export class MemoryFolder implements FolderFS {
   }
   private load() {
     try {
-      this.files = JSON.parse(localStorage.getItem(KEY) || '{}');
+      this.files = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     } catch {
       this.files = {};
     }
   }
   private save(changed: string[]) {
-    localStorage.setItem(KEY, JSON.stringify(this.files));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.files));
     return changed;
   }
   async list() {
@@ -45,7 +45,7 @@ export class MemoryFolder implements FolderFS {
   async watch(onChange: (files: string[]) => void) {
     this.subs.add(onChange);
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== KEY) return;
+      if (e.key !== STORAGE_KEY) return;
       const old = this.files;
       this.load();
       const changed = [...new Set([...Object.keys(old), ...Object.keys(this.files)])].filter((f) => old[f] !== this.files[f]);

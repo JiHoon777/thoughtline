@@ -1,5 +1,3 @@
-// The map on disk changed while it was open: base is the last save, ours the screen, theirs the disk.
-
 import { describe, expect, it } from 'vitest';
 import { merge } from './format';
 import { emptyDoc, type Doc, type Thought } from './model';

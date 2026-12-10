@@ -2,7 +2,7 @@
 
 import { afterEach, vi } from 'vitest';
 import { folderContract } from '../core/folder.contract';
-import { BrowserFolder } from './browser';
+import { BrowserFolder, POLL_MS } from './browser';
 
 type Entry = { name: string; text: string; stamp: number };
 
@@ -28,7 +28,6 @@ class FakeDir {
   async removeEntry(name: string) {
     if (!this.entries.delete(name.toLowerCase())) throw new DOMException(`${name} not found`, 'NotFoundError');
   }
-  // Another program saving a file into the folder.
   put(name: string, text: string) {
     const e = this.entries.get(name.toLowerCase());
     if (e) Object.assign(e, { text, stamp: ++this.clock });
@@ -57,10 +56,9 @@ folderContract('BrowserFolder', async () => {
   const dir = new FakeDir();
   return {
     fs: new BrowserFolder(dir as unknown as FileSystemDirectoryHandle),
-    // The folder is polled every 1.5 s.
-    async outside(file, text) {
+    async writeOutside(file, text) {
       dir.put(file, text);
-      await vi.advanceTimersByTimeAsync(1500);
+      await vi.advanceTimersByTimeAsync(POLL_MS);
     },
   };
 });

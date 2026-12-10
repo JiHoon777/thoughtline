@@ -10,6 +10,21 @@
 - **에이전트와 같이 생각하도록.** 앱이 폴더에 `AGENTS.md`를 넣어 둬요. 그 폴더에서 에이전트 세션을 열고 이야기하면, 에이전트가 기존 지도에 이어 붙이거나 새 지도를 만들고, 앱은 그걸 바로 다시 그려요. 에이전트가 적은 카드는 점선과 이름으로 보이고, 바깥에서 바뀐 것도 <kbd>Ctrl</kbd>+<kbd>Z</kbd>로 되돌려요.
 - **데스크톱과 브라우저.** 데스크톱 앱(Windows, macOS, Linux)과 웹이 같은 코드로 돌아가요. Chrome·Edge에서는 웹에서도 진짜 폴더를 열고, 다른 브라우저는 브라우저 저장소에 지도를 둬요.
 
+## 내려받기
+
+설치 파일은 [Releases](https://github.com/JiHoon777/thoughtline/releases) 페이지에 있어요.
+
+| 운영체제 | 파일 |
+| --- | --- |
+| Windows | `Thoughtline_<버전>_x64-setup.exe` (또는 `.msi`) |
+| macOS (Apple 실리콘, Intel 공용) | `Thoughtline_<버전>_universal.dmg` |
+| Linux | `.AppImage`, `.deb`, `.rpm` 중 하나 |
+
+아직 코드 서명을 하지 않은 앱이라 처음 열 때 경고가 떠요.
+
+- **Windows:** SmartScreen이 "Windows의 PC 보호" 창을 띄우면 **추가 정보**를 누르고 **실행**을 눌러요.
+- **macOS:** Gatekeeper가 앱을 열지 않으면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 눌러요. 앱이 손상됐다고 나오면 터미널에서 `xattr -cr /Applications/Thoughtline.app`을 한 번 실행해요.
+
 ## AI 에이전트와 같이 생각하기
 
 1. 생각의 지도를 열어요. 지도 메뉴에서 다른 폴더를 고르지 않으면 `문서/Thoughtline` 폴더를 써요.

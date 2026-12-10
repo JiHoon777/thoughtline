@@ -1,0 +1,6 @@
+{
+  "models": {
+    "judgment": { "model": "opus", "effort": "xhigh" },
+    "mechanical": { "model": "opus", "effort": "high" }
+  }
+}

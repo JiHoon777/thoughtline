@@ -5,6 +5,9 @@
   "description": "A local-first canvas for chaining thoughts by topic. Maps are plain JSON Canvas files that people and AI agents can both edit.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

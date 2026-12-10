@@ -57,7 +57,7 @@ Agents may leave out `x`, `y`, `width` and `height`. The app places such cards n
 
 ## Develop
 
-You need Node 20+ and pnpm. The desktop app also needs Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+You need Node 22.12+ and pnpm. The desktop app also needs Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
 pnpm install

@@ -27,9 +27,11 @@ async function newMap(page: Page) {
   return ko['map.untitled'];
 }
 
+const deselect = (page: Page) => page.keyboard.press('Escape');
+
 async function stopWritingAndDeselect(page: Page) {
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  await deselect(page);
 }
 
 async function saved(page: Page, map: string): Promise<Canvas> {
@@ -132,10 +134,11 @@ test('카드를 끌어 옮기고, 다른 카드에 잇는다', async ({ page }) 
   await stopWritingAndDeselect(page);
   await expect.poll(async () => shape(await saved(page, map))).toEqual({ topics: ['기억 장치'], thoughts: ['캐시', '디스크'], links: [] });
 
-  const disk = onMap(page, '디스크'), DX = -120, DY = 140;
+  const disk = onMap(page, '디스크'), cache = onMap(page, '캐시'), DX = -120, DY = 140;
+  const placed = await saved(page, map), at0 = nodeOf(placed, '디스크');
+  const box0 = (await disk.boundingBox())!;
+  const zoom = (box0.y - (await cache.boundingBox())!.y) / (at0.y - nodeOf(placed, '캐시').y);
   await disk.hover();
-  const box0 = (await disk.boundingBox())!, at0 = nodeOf(await saved(page, map), '디스크');
-  const zoom = (await disk.locator('..').boundingBox())!.width / at0.width;
   const from = await center(disk);
   await drag(page, from, { x: from.x + DX, y: from.y + DY });
 
@@ -147,10 +150,9 @@ test('카드를 끌어 옮기고, 다른 카드에 잇는다', async ({ page }) 
   expect((at1.x - at0.x) * zoom).toBeCloseTo(DX, -1);
   expect((at1.y - at0.y) * zoom).toBeCloseTo(DY, -1);
 
-  const cache = onMap(page, '캐시');
+  await deselect(page);
   await cache.hover();
-  const handle = cache.locator('..').getByRole('button', { name: ko['card.next'], exact: true });
-  await drag(page, await center(handle), await center(disk));
+  await drag(page, await center(button(page, ko['card.next'])), await center(disk));
   await expect.poll(async () => shape(await saved(page, map))).toEqual({ topics: ['기억 장치'], thoughts: ['캐시', '디스크'], links: ['캐시 → 디스크'] });
 });
 

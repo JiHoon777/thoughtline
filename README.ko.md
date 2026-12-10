@@ -57,7 +57,7 @@ JSON Canvas 1.0에 선택 필드 두 개를 더했어요.
 
 ## 개발
 
-Node 20 이상과 pnpm이 필요해요. 데스크톱 앱은 Rust와 [Tauri 준비물](https://tauri.app/start/prerequisites/)도 필요해요.
+Node 22.12 이상과 pnpm이 필요해요. 데스크톱 앱은 Rust와 [Tauri 준비물](https://tauri.app/start/prerequisites/)도 필요해요.
 
 ```sh
 pnpm install

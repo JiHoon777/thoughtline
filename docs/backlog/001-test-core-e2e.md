@@ -133,6 +133,8 @@ core 의 약속과 병합 규칙은 단위 테스트로, 주요 사용 흐름은
 - no-comments: 이 브랜치가 더한 주석 23개를 지웠다. 지적 7개 가운데 6개를 고쳤다(저장소 키와 폴링 간격 내보내기, `writeOutside`·`withoutDerivedGeometry` 이름, Esc 두 번을 도우미로). 1개는 열어 둔다: 카드와 주제에 역할과 이름을 주면 E2E 가 보이는 글자 필터 없이 카드를 잡는다. 화면 변경이라 이 항목 밖이고, 002 에서 카드를 다시 만들 때 할 일이다.
 - 검증: `pnpm build` 통과, `pnpm test` 53 통과, `pnpm exec tsc` 통과.
 - 화면 확인: UI 를 바꾸지 않아 하지 않았다.
+- frontend end check: 해당 없음(package.json 에 프레임워크가 없다). 남은 디버그 코드 검사는 통과.
+- 기준 소스에 대고 돌린 테스트: `format.test.ts`는 기준에서 실패한다(id 주입 테스트, 기준의 `parseCanvas`는 생성기를 받지 않는다). `place.test.ts`, `merge.test.ts`는 기준에서도 통과한다. 계획에 적은 고정 테스트라 그것이 맞다. `memory.test.ts`, `browser.test.ts`는 기준에서 실패하지만, 동작이 달라서가 아니라 이 브랜치가 내보낸 `STORAGE_KEY`·`POLL_MS`가 기준에 없어서다. 이 둘도 고정 테스트다.
 
 ### 하다가 본 앱 동작 (고치지 않음)
 

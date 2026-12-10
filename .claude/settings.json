@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "workflow@j-dev-kit": true,
+    "typescript-lsp@anthropic-plugin-directory": true
+  },
+  "extraKnownMarketplaces": {
+    "j-dev-kit": {
+      "source": {
+        "source": "github",
+        "repo": "JiHoon777/j-dev-kit"
+      }
+    }
+  }
+}

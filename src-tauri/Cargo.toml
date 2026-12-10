@@ -1,0 +1,19 @@
+[package]
+name = "thoughtline"
+version = "0.1.0"
+description = "A local-first canvas for chaining thoughts by topic"
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "thoughtline_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = { version = "2", features = ["watch"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"

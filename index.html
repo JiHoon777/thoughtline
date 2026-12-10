@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thoughtline</title>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="var(--ink)"/><path d="M7 17C10 17 10 9 13 9s3 6 6 6" stroke="var(--bg)" stroke-width="1.8" fill="none"/><circle cx="7" cy="17" r="2.4" fill="var(--bg)"/><circle cx="13" cy="9" r="2.4" fill="var(--acc)"/><circle cx="19" cy="15" r="2.4" fill="var(--bg)"/></svg><span data-i18n="app.name"></span></div>
+  <div class="mt">
+    <input id="mTitle" data-i18n-aria="title.aria" data-i18n-title="title.tip" autocomplete="off" spellcheck="false">
+    <button class="ib sm" id="mBtn" type="button" data-i18n-aria="menu.open" data-i18n-title="menu.open" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="mMenu" class="float pop" hidden>
+      <div class="pt" data-i18n="menu.maps"></div>
+      <div id="mList"></div>
+      <button class="mi acc" id="mNew" type="button"><span class="ck"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span data-i18n="menu.new"></span></button>
+      <div class="msep"></div>
+      <div class="mfold"><span data-i18n="menu.folder"></span><span id="mPath"></span></div>
+      <button class="mi" id="mReveal" type="button"><span class="ck"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span data-i18n="menu.reveal"></span></button>
+      <button class="mi" id="mPick" type="button"><span class="ck"><svg class="i" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span id="mPickLabel"></span></button>
+      <div class="msep"></div>
+      <div class="mlang"><span data-i18n="menu.lang"></span><div class="seg" id="mLang" role="group"></div></div>
+    </div>
+  </div>
+  <div class="acts">
+    <button class="btn" id="bPlay" type="button" data-i18n-title="play.tip"><svg class="i" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><span class="lb" data-i18n="play"></span></button>
+  </div>
+</header>
+<main id="main">
+  <div id="stage" data-i18n-aria="stage.aria">
+    <div id="world"><div id="secs"></div><svg id="edges" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 9 5 0 9z" fill="var(--edge)"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 9 5 0 9z" fill="var(--acc)"/></marker></defs><g id="eg"></g></svg><div id="cards"></div><div id="labs"></div></div>
+    <div id="ctx" class="float" hidden></div>
+    <div id="empty" class="float card-box" hidden>
+      <h2 data-i18n="empty.title"></h2>
+      <p data-i18n="empty.body"></p>
+      <form class="ef" id="eForm"><input id="eIn" data-i18n-ph="empty.ph" data-i18n-aria="empty.aria" autocomplete="off"><button class="btn pri" type="submit" data-i18n="empty.go"></button></form>
+      <p id="eAi"></p>
+    </div>
+    <div id="gate" class="float card-box" hidden>
+      <h2 data-i18n="gate.title"></h2>
+      <p data-i18n="gate.body"></p>
+      <div class="gbtns"><button class="btn pri" id="gReopen" type="button"></button><button class="btn" id="gPick" type="button"></button></div>
+      <button class="lnk" id="gMemory" type="button" data-i18n="gate.memory"></button>
+    </div>
+    <div id="err" class="float card-box" role="alert" hidden><h2 data-i18n="err.title"></h2><p id="errMsg"></p></div>
+    <aside id="panel" class="float" hidden data-i18n-aria="panel.aria">
+      <div class="ph"><span id="pSec" class="psec"><i></i><span></span></span><span id="pNo" class="pno"></span><span class="sp"></span>
+        <button class="ib sm" id="pDel" type="button" data-i18n-aria="panel.delete" data-i18n-title="panel.deleteTip"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+        <button class="ib sm" id="pClose" type="button" data-i18n-aria="panel.close" data-i18n-title="panel.closeTip"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="pbody">
+        <textarea id="pText" class="ptx" rows="1" data-i18n-aria="panel.text"></textarea>
+        <div id="pBy" class="pby"></div>
+        <textarea id="pNote" class="pnote" data-i18n-aria="panel.note" data-i18n-ph="panel.notePh"></textarea>
+        <div class="pl" data-i18n="panel.prev"></div><div id="pPrev" class="rl"></div>
+        <div class="pl" data-i18n="panel.next"></div><div id="pNext" class="rl"></div>
+      </div>
+    </aside>
+    <div id="tools" class="float" role="toolbar" data-i18n-aria="tools.aria">
+      <button class="tb" id="tTopic" type="button" data-i18n-title="tools.topicTip"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7 9h6"/></svg><span data-i18n="tools.topic"></span></button>
+      <button class="tb" id="tThought" type="button" data-i18n-title="tools.thoughtTip"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6.5" width="13" height="11" rx="2.5"/><path d="M20 9v6M17 12h6"/></svg><span data-i18n="tools.thought"></span></button>
+      <span class="dv"></span>
+      <button class="tb ic" id="bUndo" type="button" data-i18n-aria="undo" data-i18n-title="undo.tip"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="tb ic" id="bRedo" type="button" data-i18n-aria="redo" data-i18n-title="redo.tip"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    </div>
+    <div id="kbw">
+      <button class="float" id="bKeys" type="button" data-i18n-aria="keys.open" data-i18n-title="keys.open" aria-expanded="false">?</button>
+      <div id="keys" class="float pop" hidden>
+        <div class="pt" data-i18n="keys.title"></div>
+        <dl class="kl">
+          <div><dt><kbd>Tab</kbd></dt><dd data-i18n="keys.tab"></dd></div>
+          <div><dt><kbd>Enter</kbd></dt><dd data-i18n="keys.enter"></dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd data-i18n="keys.esc"></dd></div>
+          <div><dt data-i18n="keys.dbl"></dt><dd data-i18n="keys.dblDo"></dd></div>
+          <div><dt data-i18n="keys.drag"></dt><dd data-i18n="keys.dragDo"></dd></div>
+          <div><dt><kbd>Delete</kbd></dt><dd data-i18n="keys.del"></dd></div>
+          <div><dt><kbd>Ctrl+Z</kbd></dt><dd data-i18n="keys.undo"></dd></div>
+          <div><dt><kbd>Shift+1</kbd></dt><dd data-i18n="keys.fit"></dd></div>
+          <div><dt data-i18n="keys.wheel"></dt><dd data-i18n="keys.wheelDo"></dd></div>
+        </dl>
+        <p class="kai"><b data-i18n="keys.aiTitle"></b><br><span data-i18n="keys.ai"></span></p>
+      </div>
+    </div>
+    <div id="zoom" class="float">
+      <button class="ib" id="zOut" type="button" data-i18n-aria="zoom.out" data-i18n-title="zoom.out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <span id="zl">100%</span>
+      <button class="ib" id="zIn" type="button" data-i18n-aria="zoom.in" data-i18n-title="zoom.in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib" id="zFit" type="button" data-i18n-aria="zoom.fit" data-i18n-title="zoom.fitTip"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="player" class="float" hidden>
+      <span class="pg"><i id="pgFill"></i></span>
+      <button class="ib sm" id="rPrev" type="button" data-i18n-aria="player.prev" data-i18n-title="player.prevTip"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="ib" id="rPlay" type="button"></button>
+      <button class="ib sm" id="rNext" type="button" data-i18n-aria="player.next" data-i18n-title="player.nextTip"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      <div class="rt"><div class="rm"><b id="rN"></b><span id="rSec" class="psec"><i></i><span></span></span></div><div id="rT"></div></div>
+      <button class="ib sm" id="rStop" type="button" data-i18n-aria="player.stop" data-i18n-title="player.stopTip"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

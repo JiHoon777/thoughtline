@@ -11,3 +11,4 @@ src-tauri/gen/
 prototype/
 .claude/settings.local.json
 .claude/worktrees/
+.claude/.local/

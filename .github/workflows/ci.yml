@@ -39,6 +39,11 @@ jobs:
       # tsc + vite. Also creates dist/, which cargo check needs for tauri.conf.json's frontendDist.
       - run: pnpm build
 
+      - run: pnpm test
+
+      # Builds the web app again, serves it and drives the runner's Google Chrome.
+      - run: pnpm test:e2e
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2

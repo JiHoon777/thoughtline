@@ -139,7 +139,7 @@ describe('이름 바꾸기', () => {
   });
 
   it('다른 지도의 이름이면 바꾸지 않고 알린다. 대소문자만 달라도 그렇다', async () => {
-    const { session, events } = await start({ 가: file('하나'), Map: file('둘') });
+    const { session, events } = await start({ 가: file('하나'), Map: file('둘') }, '가');
     await session.rename('map');
     expect(events).toEqual([{ k: 'taken', name: 'map' }]);
     expect(session.map).toBe('가');

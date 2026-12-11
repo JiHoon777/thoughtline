@@ -34,9 +34,11 @@ async function stopWritingAndDeselect(page: Page) {
   await deselect(page);
 }
 
+const savedText = (page: Page, map: string): Promise<string> =>
+  page.evaluate(([key, file]) => JSON.parse(localStorage.getItem(key) ?? '{}')[file], [STORAGE_KEY, `${map}.canvas`]);
+
 async function saved(page: Page, map: string): Promise<Canvas> {
-  const text = await page.evaluate(([key, file]) => JSON.parse(localStorage.getItem(key) ?? '{}')[file], [STORAGE_KEY, `${map}.canvas`]);
-  return JSON.parse(text);
+  return JSON.parse(await savedText(page, map));
 }
 
 function shape(c: Canvas) {
@@ -50,17 +52,28 @@ function shape(c: Canvas) {
 
 const nodeOf = (c: Canvas, text: string) => c.nodes.find((n) => n.text === text)!;
 
+async function tourWith(page: Page, thought: string) {
+  const canvas = await saved(page, TOUR.name);
+  canvas.nodes.push({ id: 'outside', type: 'text', text: thought, x: 900, y: 380, width: 220 });
+  return JSON.stringify(canvas);
+}
+
+function putFile([key, file, text]: string[]) {
+  const files = JSON.parse(localStorage.getItem(key) ?? '{}');
+  files[file] = text;
+  localStorage.setItem(key, JSON.stringify(files));
+}
+
+// A tab gets no storage event for its own writes, so the app has not noticed this change yet.
+const writeUnnoticed = (page: Page, map: string, text: string) => page.evaluate(putFile, [STORAGE_KEY, `${map}.canvas`, text]);
+
 // Plays an agent writing the map file: another tab of the same browser changes the storage,
 // and the app's tab gets a real storage event.
 async function writeOutside(page: Page, map: string, text: string) {
   const other = await page.context().newPage();
   await other.route('**/outside', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
   await other.goto('/outside');
-  await other.evaluate(([key, file, text]) => {
-    const files = JSON.parse(localStorage.getItem(key) ?? '{}');
-    files[file] = text;
-    localStorage.setItem(key, JSON.stringify(files));
-  }, [STORAGE_KEY, `${map}.canvas`, text]);
+  await other.evaluate(putFile, [STORAGE_KEY, `${map}.canvas`, text]);
   await other.close();
 }
 
@@ -190,9 +203,8 @@ test('언어를 바꾸면 화면 글자가 영어로 바뀐다', async ({ page }
 
 test('바깥에서 지도가 바뀌면 새 카드가 보이고, Ctrl+Z 로 사라진다', async ({ page }) => {
   await openApp(page);
-  const text = '바깥에서 에이전트가 적은 생각', canvas = await saved(page, TOUR.name);
-  canvas.nodes.push({ id: 'outside', type: 'text', text, x: 900, y: 380, width: 220 });
-  await writeOutside(page, TOUR.name, JSON.stringify(canvas));
+  const text = '바깥에서 에이전트가 적은 생각';
+  await writeOutside(page, TOUR.name, await tourWith(page, text));
 
   await expect(onMap(page, text)).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(ko['toast.added'].replace('{n}', '1'));
@@ -213,4 +225,47 @@ test('지도 파일이 깨지면 지도가 잠긴다', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText(ko['err.title']);
   await expect(page.getByRole('alert')).toContainText(TOUR.name);
   await expect(tools).toBeHidden();
+});
+
+test('아직 알아채지 못한 바깥 변경도 저장할 때 지우지 않는다', async ({ page }) => {
+  await openApp(page);
+  const mine = TOUR.doc.thoughts.at(-1)!.text, theirs = '바깥에서 에이전트가 적은 생각';
+  await onMap(page, mine).click();
+  await writeUnnoticed(page, TOUR.name, await tourWith(page, theirs));
+  await page.keyboard.press('Delete');
+
+  await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).not.toContain(mine);
+  expect(shape(await saved(page, TOUR.name)).thoughts).toContain(theirs);
+  await expect(onMap(page, theirs)).toBeVisible();
+  await expect(onMap(page, mine)).toHaveCount(0);
+});
+
+test('카드를 잇달아 적는 동안 바깥에서 바뀌면 저장할 때 합치고, 다 적으면 보인다', async ({ page }) => {
+  await openApp(page);
+  const theirs = '바깥에서 에이전트가 적은 생각', before = shape(await saved(page, TOUR.name)).thoughts;
+  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('내가 적은 생각');
+  await page.keyboard.press('Tab');
+  await writeUnnoticed(page, TOUR.name, await tourWith(page, theirs));
+
+  await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).toContain('내가 적은 생각');
+  expect(shape(await saved(page, TOUR.name)).thoughts).toContain(theirs);
+  await expect(onMap(page, theirs)).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await expect(onMap(page, theirs)).toBeVisible();
+  const all = [...before, '내가 적은 생각', theirs].sort();
+  await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts.sort()).toEqual(all);
+});
+
+test('아직 알아채지 못한 사이 깨진 파일은 덮어쓰지 않고 지도를 잠근다', async ({ page }) => {
+  await openApp(page);
+  const broken = '{"nodes": [';
+  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await writeUnnoticed(page, TOUR.name, broken);
+  await page.keyboard.press('Delete');
+
+  await expect(page.getByRole('alert')).toContainText(ko['err.title']);
+  expect(await savedText(page, TOUR.name)).toBe(broken);
 });

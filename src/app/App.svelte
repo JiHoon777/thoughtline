@@ -92,7 +92,7 @@
     <button class="btn" id="bPlay" type="button" title={t('play.tip')} disabled={editor.locked} onclick={play}><Icon name="replay" /><span class="lb">{t('play')}</span></button>
   </div>
 </header>
-<main id="main" class:has-panel={editor.panelThought}>
+<main id="main" class={{ 'has-panel': editor.panelThought }}>
   <Canvas {editor} />
   <ContextBar {editor} />
   {#if editor.empty}<Empty {shell} />{/if}
@@ -107,4 +107,4 @@
     <Player {editor} replay={editor.replay} />
   {/if}
 </main>
-<div id="toast" role="status" aria-live="polite" class:on={shell.toast.on}>{shell.toast.text}</div>
+<div id="toast" role="status" aria-live="polite" class={{ on: shell.toast.on }}>{shell.toast.text}</div>

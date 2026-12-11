@@ -71,11 +71,13 @@ pnpm tauri build  # 데스크톱 설치 파일
 
 ```
 src/
-  core/      모델, JSON Canvas 읽기·쓰기, 병합, 보관함, AGENTS.md 원본
+  core/      모델, 지도를 고치는 명령, 되돌리기, JSON Canvas 읽기·쓰기, 병합, AGENTS.md 원본
+  session/   지도 열기, 저장, 바깥 변경 따라가기
+  canvas/    카메라, 손짓과 키 계산
   platform/  폴더 접근: desktop.ts (Tauri), browser.ts (File System Access API), memory.ts (브라우저 저장소)
-  ui/        캔버스 편집기와 스타일
+  app/       화면(Svelte 5)과 스타일
   i18n/      한국어, 영어
-  main.ts    앱 껍데기: 폴더 열기, 저장, 바깥 변경 따라가기
+  main.ts    앱을 화면에 붙임
 e2e/         브라우저 테스트
 src-tauri/   데스크톱 껍데기
 ```

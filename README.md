@@ -71,11 +71,13 @@ pnpm tauri build  # desktop installers
 
 ```
 src/
-  core/      model, JSON Canvas reading and writing, merging, the vault, AGENTS.md template
+  core/      model, what a person can do to a map, undo, JSON Canvas reading and writing, merging, AGENTS.md template
+  session/   opens maps, saves, follows outside changes
+  canvas/    camera, pointer gestures and keys
   platform/  folder access: desktop.ts (Tauri), browser.ts (File System Access API), memory.ts (browser storage)
-  ui/        the canvas editor and styles
+  app/       the screen (Svelte 5) and styles
   i18n/      Korean and English
-  main.ts    app shell: opens the folder, saves, follows outside changes
+  main.ts    puts the app on the page
 e2e/         browser tests
 src-tauri/   desktop shell
 ```

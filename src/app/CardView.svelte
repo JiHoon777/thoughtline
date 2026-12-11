@@ -20,7 +20,7 @@
       gone: !editor.isShown(id),
       now: editor.nowId === id,
       ed: editor.editing?.id === id,
-      fresh: editor.fresh.has(id),
+      fresh: editor.justArrived.has(id),
     },
   ]}
   role="article"

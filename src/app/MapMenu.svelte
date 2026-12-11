@@ -6,18 +6,18 @@
 
   let { shell }: { shell: Shell } = $props();
 
-  let typed = $state<string | null>(null); // the map's new name, until the person is done
+  let newName = $state<string | null>(null);
   const open = $derived(shell.popup === 'menu');
   const path = $derived(shell.folder ? shell.folder.label || t('menu.browserStorage') : '');
 
   function onkeydown(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
-    if (e.key === 'Escape') typed = null;
+    if (e.key === 'Escape') newName = null;
     if (e.key === 'Escape' || (e.key === 'Enter' && !e.isComposing)) e.currentTarget.blur();
   }
 
   async function rename() {
-    if (typed !== null) await shell.session.rename(typed);
-    typed = null;
+    if (newName !== null) await shell.session.rename(newName);
+    newName = null;
   }
 
   function toggle() {
@@ -36,7 +36,7 @@
 {/snippet}
 
 <div class="mt">
-  <input id="mTitle" aria-label={t('title.aria')} title={t('title.tip')} autocomplete="off" spellcheck="false" value={typed ?? shell.map} oninput={(e) => (typed = e.currentTarget.value)} onblur={rename} {onkeydown} />
+  <input id="mTitle" aria-label={t('title.aria')} title={t('title.tip')} autocomplete="off" spellcheck="false" value={newName ?? shell.map} oninput={(e) => (newName = e.currentTarget.value)} onblur={rename} {onkeydown} />
   <button class="ib sm" id="mBtn" type="button" aria-label={t('menu.open')} title={t('menu.open')} aria-expanded={open} onclick={toggle}><Icon name="down" /></button>
   {#if open}
     <div id="mMenu" class="float pop">

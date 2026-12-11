@@ -34,7 +34,7 @@ export type SessionEvent =
 
 type Found = { k: 'bad'; text: string; error: unknown } | ({ k: 'ok'; text: string } & Parsed);
 
-const SAVE_AFTER = 300, LOOK_AGAIN_AFTER = 400; // ms
+const SAVE_AFTER_MS = 300, LOOK_AGAIN_AFTER_MS = 400;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,8 +65,6 @@ export class Session {
   get folder(): FolderFS | null {
     return this.vault?.fs ?? null;
   }
-
-  // ---- what the person asks for
 
   async useFolder(fs: FolderFS, starter: Starter, last: string | null) {
     await this.flush();
@@ -133,8 +131,6 @@ export class Session {
     if (this.pending && !this.screen.isBusy()) void this.reload();
   }
 
-  // ---- taking turns
-
   // Saving, reloading, opening and renaming take turns, so none of them sees what another is halfway through.
   private turn: Promise<unknown> = Promise.resolve();
   private inTurn(job: () => Promise<void>) {
@@ -143,12 +139,10 @@ export class Session {
     return p;
   }
 
-  // ---- saving
-
   private scheduleSave() {
     this.dirty = true;
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(this.flush, SAVE_AFTER);
+    this.saveTimer = setTimeout(this.flush, SAVE_AFTER_MS);
   }
 
   private async save() {
@@ -158,14 +152,7 @@ export class Session {
     try {
       // Someone may have written the file without the watcher noticing yet: saving over it would wipe that out.
       const theirs = await this.readOutside();
-      if (theirs && this.screen.isBusy()) {
-        if (theirs.k === 'bad') return this.scheduleSave(); // locking the map now would cut the typing short
-        this.pending = true; // the file gets both sides now, the screen when the person is done
-        const mine = this.store.doc;
-        await this.vault.write(this.map, serializeCanvas(merge(this.base!, mine, theirs.doc).doc, this.screen.heights()));
-        this.base = mine;
-        return;
-      }
+      if (theirs && this.screen.isBusy()) return await this.saveMergedBehindTheScreen(theirs);
       if (theirs) this.takeIn(theirs);
       if (this.broken) return;
       const doc = this.store.doc, text = serializeCanvas(doc, this.screen.heights());
@@ -179,7 +166,14 @@ export class Session {
     }
   }
 
-  // ---- reading
+  // The file gets both sides now, the screen when the person is done: until then `base` is what they had when it was written.
+  private async saveMergedBehindTheScreen(theirs: Found) {
+    if (theirs.k === 'bad') return this.scheduleSave(); // locking the map now would cut the typing short
+    this.pending = true;
+    const mine = this.store.doc;
+    await this.vault!.write(this.map, serializeCanvas(merge(this.base!, mine, theirs.doc).doc, this.screen.heights()));
+    this.base = mine;
+  }
 
   private async readMap(name: string, again = true): Promise<Found | null> {
     const text = await this.vault!.read(name);
@@ -192,7 +186,7 @@ export class Session {
     }
     // A writer may be halfway through the file; look once more before calling it broken or empty.
     if (again && (r.k === 'bad' || !text.trim())) {
-      await sleep(LOOK_AGAIN_AFTER);
+      await sleep(LOOK_AGAIN_AFTER_MS);
       return this.readMap(name, false);
     }
     return r;
@@ -222,8 +216,6 @@ export class Session {
     this.emit({ k: 'opened', created });
     if (r.changed) this.scheduleSave();
   }
-
-  // ---- changes made outside the app
 
   private reload() {
     return this.inTurn(async () => {

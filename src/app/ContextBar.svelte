@@ -9,14 +9,13 @@
 
   let { editor }: { editor: Editor } = $props();
 
-  const EDGE = 8; // px
+  const EDGE_PX = 8;
   let w = $state(0), h = $state(0);
 
   const sel = $derived(editor.readOnly || editor.editing || editor.dragging === 'thing' ? null : editor.sel);
   const topic = $derived(sel?.kind === 'topic' ? sectionOf(editor.shown, sel.id) : undefined);
   const link = $derived(sel?.kind === 'link' ? editor.shown.links.find((l) => l.id === sel.id) : undefined);
 
-  // Over the corner of the topic, or the middle of the link.
   const spot = $derived.by(() => {
     if (topic) {
       const p = toScreen(editor.cam, editor.boxes.get(topic.id)!);
@@ -34,8 +33,8 @@
   <div
     id="ctx"
     class="float"
-    style:left="{clamp(spot.x, EDGE, editor.width - w - EDGE)}px"
-    style:top="{clamp(spot.y, EDGE, editor.height - h - EDGE)}px"
+    style:left="{clamp(spot.x, EDGE_PX, editor.width - w - EDGE_PX)}px"
+    style:top="{clamp(spot.y, EDGE_PX, editor.height - h - EDGE_PX)}px"
     bind:offsetWidth={w}
     bind:offsetHeight={h}
   >

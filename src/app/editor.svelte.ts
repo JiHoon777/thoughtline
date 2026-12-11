@@ -8,7 +8,7 @@ import {
 import { Gestures, type Handlers, type Target } from '../canvas/gestures';
 import {
   addAt, addBeside, addInTopic, addLinked, addNext, addTopic, addTopicAt, link, moveTo, moveToTopic, moveTopic,
-  removeThought, removeTopic, setColor, setNote, setText, setTitle, unlink, type Made,
+  removeThought, removeTopic, setColor, setNote, setText, setTitle, unlink, type Made, type Maker,
 } from '../core/commands';
 import { NO_HEIGHTS, bounds, cardAt, cardRect, clamp, secAt, secRect, type Heights, type Pt, type Rect } from '../core/geometry';
 import { emptyDoc, ordered, sectionOf, thoughtOf, type Doc } from '../core/model';
@@ -24,7 +24,7 @@ export interface Selected {
 interface Editing {
   kind: 'thought' | 'topic';
   id: string;
-  ifEmpty: Doc | null; // for something new: the map to have when nothing gets written on it
+  docIfEmpty: Doc | null;
 }
 
 interface Replay {
@@ -34,10 +34,10 @@ interface Replay {
   playing: boolean;
 }
 
-const GLIDE = 640, FRESH = 2600, REPLAY_STEP = 1700; // ms
+const GLIDE_MS = 640, ARRIVED_MS = 2600, REPLAY_STEP_MS = 1700;
 
 export class Editor implements Handlers {
-  private doc = $state.raw(emptyDoc());
+  private doc = $state.raw<Doc>(emptyDoc());
   canUndo = $state(false);
   canRedo = $state(false);
 
@@ -48,10 +48,10 @@ export class Editor implements Handlers {
   sel = $state.raw<Selected | null>(null);
   editing = $state.raw<Editing | null>(null);
   dragging = $state.raw<'view' | 'thing' | null>(null);
-  arrow = $state.raw<{ from: string; to: Pt } | null>(null); // a link being pulled out of a card
+  pulledLink = $state.raw<{ from: string; to: Pt } | null>(null);
   replay = $state.raw<Replay | null>(null);
-  locked = $state(true); // until a map is open
-  fresh = $state.raw<ReadonlySet<string>>(new Set()); // thoughts that just came from outside
+  locked = $state(true);
+  justArrived = $state.raw<ReadonlySet<string>>(new Set());
 
   cam = $state.raw<Camera>({ x: 0, y: 0, z: 1 });
   width = $state(0);
@@ -64,18 +64,17 @@ export class Editor implements Handlers {
   readonly readOnly = $derived(this.locked || !!this.replay);
   readonly far = $derived(this.cam.z < 0.5);
   readonly empty = $derived(!this.readOnly && !this.shown.sections.length && !this.shown.thoughts.length);
-  // Dragging a card leaves the topics as they are, so what hangs on them alone is not worked out again.
+  // Svelte hands on a derived only when it became another object, so dragging a card does not redraw every other one.
   private readonly topics = $derived(this.shown.sections);
   private readonly colors = $derived(new Map(this.topics.map((s) => [s.id, s.c])));
   readonly nowId = $derived(this.replay?.order[this.replay.i]);
   readonly boxes = $derived(new Map(this.shown.sections.map((s) => [s.id, secRect(this.shown, s, this.heights, (th) => this.isShown(th.id))])));
-  // The thought the side panel is about.
-  readonly detail = $derived(
+  readonly panelThought = $derived(
     this.sel?.kind === 'thought' && !this.editing && !this.readOnly && this.dragging !== 'thing' ? thoughtOf(this.shown, this.sel.id) : undefined,
   );
 
   private typedText: string | null = null;
-  private fitted = false; // the whole map is in view, so keep it there when the window changes size
+  private keepFitted = false;
   private grabbed: { at: Pt; cam: Camera } | null = null;
   private pinched: Camera | null = null;
   private glideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -95,12 +94,11 @@ export class Editor implements Handlers {
       if (from === 'open') {
         this.editing = this.preview = this.sel = null;
         this.letGo();
-        this.fresh = new Set();
+        this.justArrived = new Set();
       } else if (this.sel && !this.has(this.sel)) this.sel = null;
     });
   }
 
-  // A change is half made, so the map must not be swapped underneath.
   get busy() {
     return !!this.editing || !!this.dragging || !!this.replay;
   }
@@ -114,19 +112,16 @@ export class Editor implements Handlers {
 
   readonly colorOf = (sid: string) => this.colors.get(sid) ?? 5;
 
-  // Thoughts the replay has not reached yet are hidden, and so is a topic with none of its thoughts reached.
   readonly isShown = (id: string) => !this.replay || this.replay.rank.get(id)! <= this.replay.i;
   readonly isReached = (sid: string) => !this.replay || this.shown.thoughts.some((th) => th.sid === sid && this.isShown(th.id));
-
-  // ---- camera
 
   private glide() {
     this.gliding = true;
     clearTimeout(this.glideTimer);
-    this.glideTimer = setTimeout(() => (this.gliding = false), GLIDE);
+    this.glideTimer = setTimeout(() => (this.gliding = false), GLIDE_MS);
   }
   private look(cam: Camera) {
-    this.fitted = false;
+    this.keepFitted = false;
     this.cam = cam;
   }
   private glideTo(cam: Camera) {
@@ -137,14 +132,14 @@ export class Editor implements Handlers {
 
   private fit(readable: boolean) {
     this.look(fit(bounds(this.shown, this.heights), this.view, readable));
-    this.fitted = true;
+    this.keepFitted = true;
   }
   showAll() {
     this.glide();
     this.fit(false);
   }
   resized() {
-    if (this.fitted) this.fit(true);
+    if (this.keepFitted) this.fit(true);
   }
   zoomBy(k: number) {
     this.look(zoomAt(this.cam, { x: this.width / 2, y: this.height / 2 }, this.cam.z * k));
@@ -154,32 +149,27 @@ export class Editor implements Handlers {
     this.look(zoom ? zoomAt(this.cam, p, this.cam.z * Math.exp(-dy * 0.01)) : pan(this.cam, -dx, -dy));
   }
 
-  // `card`: the side panel is about to open for it.
-  private ensureVisible(r: Rect, card: boolean) {
-    this.fitted = false;
-    this.glideTo(reveal(this.cam, r, this.view, card || !!this.detail));
+  private ensureVisible(r: Rect, panelOpens: boolean) {
+    this.keepFitted = false;
+    this.glideTo(reveal(this.cam, r, this.view, panelOpens || !!this.panelThought));
   }
   private ensureCardVisible(id: string) {
     const th = thoughtOf(this.shown, id);
     if (th) this.ensureVisible(cardRect(th, this.heights), true);
   }
 
-  // Draws what has just changed and measures the cards, for work that needs their heights right away.
-  private draw() {
+  private drawAndMeasure() {
     flushSync();
     this.sizes.read();
   }
 
-  // What a command needs to put something new next to the cards as they are now.
-  private measured() {
-    this.draw();
+  private maker(): Maker {
+    this.drawAndMeasure();
     return { heights: this.heights };
   }
 
-  // ---- the open map changed
-
   opened() {
-    this.draw();
+    this.drawAndMeasure();
     this.fit(true);
   }
 
@@ -190,49 +180,43 @@ export class Editor implements Handlers {
     this.locked = true;
   }
 
-  // Highlights thoughts that arrived from outside for a moment and brings the last one into view.
   flash(ids: string[]) {
-    this.fresh = new Set([...this.fresh, ...ids]);
-    this.draw();
+    this.justArrived = new Set([...this.justArrived, ...ids]);
+    this.drawAndMeasure();
     const last = ids.map((id) => thoughtOf(this.shown, id)).filter((th) => !!th).at(-1);
     if (last && !this.sel) this.ensureVisible(cardRect(last, this.heights), false);
-    setTimeout(() => (this.fresh = new Set([...this.fresh].filter((id) => !ids.includes(id)))), FRESH);
+    setTimeout(() => (this.justArrived = new Set([...this.justArrived].filter((id) => !ids.includes(id)))), ARRIVED_MS);
   }
-
-  // ---- selecting
 
   pick(id: string) {
     this.sel = { kind: 'thought', id };
     this.ensureCardVisible(id);
   }
-  // From the side panel to another thought.
   jump(id: string) {
     const th = thoughtOf(this.shown, id);
     if (!th) return;
     this.sel = { kind: 'thought', id };
-    this.fitted = false;
-    this.glideTo(focus(this.cam, cardRect(th, this.heights), this.view, !!this.detail));
+    this.keepFitted = false;
+    this.glideTo(focus(this.cam, cardRect(th, this.heights), this.view, !!this.panelThought));
   }
   deselect() {
     this.sel = null;
   }
 
-  // ---- writing
-
   edit(kind: Editing['kind'], id: string) {
     if (this.readOnly || this.editing?.id === id) return;
     this.finish();
-    this.write({ kind, id, ifEmpty: null });
+    this.write({ kind, id, docIfEmpty: null });
   }
 
   editSelected() {
     if (this.sel && this.sel.kind !== 'link') this.edit(this.sel.kind, this.sel.id);
   }
 
-  private editNew(kind: Editing['kind'], made: Made | null, ifEmpty = this.doc) {
+  private editNew(kind: Editing['kind'], made: Made | null, docIfEmpty = this.doc) {
     if (!made) return;
     this.preview = made.doc;
-    this.write({ kind, id: made.id, ifEmpty });
+    this.write({ kind, id: made.id, docIfEmpty });
   }
 
   private write(editing: Editing) {
@@ -240,7 +224,7 @@ export class Editor implements Handlers {
     this.editing = editing;
     this.typedText = null;
     this.sel = { kind, id };
-    flushSync(); // the new text field takes the focus now, while the browser still sees the click
+    flushSync(); // a phone opens its keyboard only for a focus that comes while it handles the tap
     if (kind === 'thought') this.ensureCardVisible(id);
     else this.ensureVisible(this.boxes.get(id)!, false);
   }
@@ -260,7 +244,6 @@ export class Editor implements Handlers {
     this.idle();
   }
 
-  // Ends what is being written and starts the next one.
   finishThen(mode: 'next' | 'beside') {
     const ed = this.editing;
     this.finish();
@@ -269,35 +252,31 @@ export class Editor implements Handlers {
     else if (!this.doc.thoughts.some((th) => th.sid === ed.id)) this.addIn(ed.id);
   }
 
-  private writtenThought(doc: Doc, { id, ifEmpty }: Editing) {
+  private writtenThought(doc: Doc, { id, docIfEmpty }: Editing) {
     const raw = this.typedText ?? thoughtOf(doc, id)?.text ?? '';
     const text = raw.split('\n').map((line) => line.trim()).filter(Boolean).join('\n');
-    return text ? setText(doc, id, text) : ifEmpty ?? removeThought(doc, id);
+    return text ? setText(doc, id, text) : docIfEmpty ?? removeThought(doc, id);
   }
 
-  private writtenTopic(doc: Doc, { id, ifEmpty }: Editing) {
+  private writtenTopic(doc: Doc, { id, docIfEmpty }: Editing) {
     const title = sectionOf(doc, id)?.title ?? '', text = (this.typedText ?? title).replace(/\s+/g, ' ').trim();
-    return text ? setTitle(doc, id, text) : ifEmpty ?? (title ? doc : setTitle(doc, id, t('topic.default')));
+    return text ? setTitle(doc, id, text) : docIfEmpty ?? (title ? doc : setTitle(doc, id, t('topic.default')));
   }
 
-  // The memo and the text in the side panel. One `step` is undone at once.
-  writeDetail(id: string, field: 'text' | 'note', value: string, step: object) {
-    if (!this.readOnly) this.store.apply((field === 'text' ? setText : setNote)(this.doc, id, value), 'person', step);
+  writeDetail(id: string, field: 'text' | 'note', value: string, undoGroup: object) {
+    if (!this.readOnly) this.store.apply((field === 'text' ? setText : setNote)(this.doc, id, value), 'person', undoGroup);
   }
-
-  // ---- adding
 
   next(id: string, mode: 'next' | 'beside') {
     this.finish();
-    if (!this.readOnly) this.editNew('thought', (mode === 'next' ? addNext : addBeside)(this.doc, id, this.measured()));
+    if (!this.readOnly) this.editNew('thought', (mode === 'next' ? addNext : addBeside)(this.doc, id, this.maker()));
   }
 
   addIn(sid: string) {
     this.finish();
-    if (!this.readOnly) this.editNew('thought', addInTopic(this.doc, sid, this.measured()));
+    if (!this.readOnly) this.editNew('thought', addInTopic(this.doc, sid, this.maker()));
   }
 
-  // To the selection: the next thought, or a thought in the topic.
   addToSelected() {
     if (this.sel?.kind === 'thought') this.next(this.sel.id, 'next');
     else if (this.sel?.kind === 'topic') this.addIn(this.sel.id);
@@ -305,13 +284,12 @@ export class Editor implements Handlers {
 
   newTopic() {
     this.finish();
-    if (!this.readOnly) this.editNew('topic', addTopic(this.doc, '', this.center(), this.measured()));
+    if (!this.readOnly) this.editNew('topic', addTopic(this.doc, '', this.center(), this.maker()));
   }
 
-  // The first topic of an empty map, with room for its first thought.
   start(title: string) {
-    const topic = addTopic(this.doc, title, this.center(), this.measured());
-    this.editNew('thought', addInTopic(topic.doc, topic.id, this.measured()), topic.doc);
+    const topic = addTopic(this.doc, title, this.center(), this.maker());
+    this.editNew('thought', addInTopic(topic.doc, topic.id, this.maker()), topic.doc);
   }
 
   newThought() {
@@ -325,7 +303,7 @@ export class Editor implements Handlers {
   }
 
   private center() {
-    return viewCenter(this.cam, this.view, !!this.detail);
+    return viewCenter(this.cam, this.view, !!this.panelThought);
   }
   private distance(sid: string, p: Pt) {
     const r = this.boxes.get(sid)!;
@@ -334,11 +312,9 @@ export class Editor implements Handlers {
 
   private createAt(p: Pt) {
     const s = secAt(this.doc, p, this.heights);
-    if (s) this.editNew('thought', addAt(this.doc, s.id, p, this.measured()));
-    else this.editNew('topic', addTopicAt(this.doc, p, this.measured()));
+    if (s) this.editNew('thought', addAt(this.doc, s.id, p, this.maker()));
+    else this.editNew('topic', addTopicAt(this.doc, p, this.maker()));
   }
-
-  // ---- other changes
 
   color(c: number) {
     if (this.sel?.kind === 'topic') this.store.apply(setColor(this.doc, this.sel.id, c));
@@ -353,9 +329,10 @@ export class Editor implements Handlers {
   }
 
   undo() {
-    const unwritten = this.editing?.ifEmpty ? this.doc : null;
+    const before = this.editing?.docIfEmpty ? this.doc : null;
     this.finish();
-    if (this.locked || !this.canUndo || this.doc === unwritten) return; // taking away a new card nobody wrote on is enough
+    const onlyTookAwayAnEmptyCard = this.doc === before;
+    if (onlyTookAwayAnEmptyCard || this.locked || !this.canUndo) return;
     this.sel = null;
     this.store.undo();
   }
@@ -365,8 +342,6 @@ export class Editor implements Handlers {
     this.sel = null;
     this.store.redo();
   }
-
-  // ---- replay
 
   startReplay() {
     if (!this.doc.thoughts.length) return this.say('toast.noReplay');
@@ -381,7 +356,7 @@ export class Editor implements Handlers {
       if (!r?.playing) return;
       if (r.i >= r.order.length - 1) this.replay = { ...r, playing: false };
       else this.step(r.i + 1, true);
-    }, REPLAY_STEP);
+    }, REPLAY_STEP_MS);
   }
 
   private step(i: number, playing: boolean) {
@@ -410,8 +385,6 @@ export class Editor implements Handlers {
     this.stopReplay();
     this.idle();
   }
-
-  // ---- what the pointer does on the stage
 
   press(target: Target) {
     this.gliding = false;
@@ -463,7 +436,7 @@ export class Editor implements Handlers {
     } else if (target.k === 'topic') {
       this.preview = moveTopic(this.doc, target.id, dx, dy);
       this.selectDragged('topic', target.id);
-    } else if (target.k === 'handle') this.arrow = { from: target.id, to: at };
+    } else if (target.k === 'handle') this.pulledLink = { from: target.id, to: at };
   }
 
   private selectDragged(kind: Selected['kind'], id: string) {
@@ -488,7 +461,7 @@ export class Editor implements Handlers {
   private dropArrow(from: string, at: Pt) {
     const over = cardAt(this.doc, at, this.heights);
     if (over) this.store.apply(link(this.doc, from, over.id));
-    else this.editNew('thought', addLinked(this.doc, from, at, this.measured()));
+    else this.editNew('thought', addLinked(this.doc, from, at, this.maker()));
   }
 
   abort() {
@@ -499,7 +472,7 @@ export class Editor implements Handlers {
   }
 
   private letGo() {
-    this.preview = this.arrow = this.grabbed = this.dragging = null;
+    this.preview = this.pulledLink = this.grabbed = this.dragging = null;
   }
 
   pinch(from: [Pt, Pt], to: [Pt, Pt], starting: boolean) {

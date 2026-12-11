@@ -1,4 +1,4 @@
-// The map model. A Doc is never changed once made: a command makes a new one that shares what stayed the same.
+// The map model.
 
 export const W = 220; // card width
 
@@ -36,18 +36,24 @@ export interface Link {
   extra?: Extra;
 }
 
+// Never changed once made: a command makes a new one that shares what stayed the same.
 export interface Doc {
-  sections: Section[];
-  thoughts: Thought[];
-  links: Link[];
-  seq: number;
+  readonly sections: readonly Readonly<Section>[];
+  readonly thoughts: readonly Readonly<Thought>[];
+  readonly links: readonly Readonly<Link>[];
+  readonly seq: number;
   // Nodes and edges this app does not draw (files, web links, edges to them).
   // They are kept as they were and written back untouched.
-  extraNodes: unknown[];
-  extraEdges: unknown[];
+  readonly extraNodes: readonly Readonly<Extra>[];
+  readonly extraEdges: readonly Readonly<Extra>[];
 }
 
-export const emptyDoc = (): Doc => ({ sections: [], thoughts: [], links: [], seq: 0, extraNodes: [], extraEdges: [] });
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+
+// A map still being put together.
+export type Draft = { -readonly [K in keyof Doc]: Doc[K] extends readonly (infer T)[] ? Writable<T>[] : Doc[K] };
+
+export const emptyDoc = (): Draft => ({ sections: [], thoughts: [], links: [], seq: 0, extraNodes: [], extraEdges: [] });
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 

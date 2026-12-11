@@ -8,10 +8,10 @@ export type From = 'person' | 'outside' | 'open';
 const STEPS = 100;
 
 export class DocStore {
-  private now = emptyDoc();
+  private now: Doc = emptyDoc();
   private past: Doc[] = [];
   private future: Doc[] = [];
-  private step: object | undefined;
+  private undoGroup: object | undefined;
   private subs = new Set<(from: From) => void>();
 
   get doc() {
@@ -36,12 +36,12 @@ export class DocStore {
     this.set(doc, 'open');
   }
 
-  // One change is one step to undo. Changes in a row that pass the same step are undone together.
-  apply(doc: Doc, from: Exclude<From, 'open'> = 'person', step?: object) {
+  // One change is one step to undo. Changes in a row that pass the same undoGroup are undone together.
+  apply(doc: Doc, from: Exclude<From, 'open'> = 'person', undoGroup?: object) {
     if (doc === this.now) return;
-    if (!step || step !== this.step) this.past = [...this.past, this.now].slice(-STEPS);
+    if (!undoGroup || undoGroup !== this.undoGroup) this.past = [...this.past, this.now].slice(-STEPS);
     this.future = [];
-    this.set(doc, from, step);
+    this.set(doc, from, undoGroup);
   }
 
   undo() {
@@ -58,9 +58,9 @@ export class DocStore {
     this.set(doc, 'person');
   }
 
-  private set(doc: Doc, from: From, step?: object) {
+  private set(doc: Doc, from: From, undoGroup?: object) {
     this.now = doc;
-    this.step = step;
+    this.undoGroup = undoGroup;
     for (const fn of this.subs) fn(from);
   }
 }

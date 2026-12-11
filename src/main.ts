@@ -1,5 +1,3 @@
-// Puts the app on the page. It runs the same in the browser and in the desktop app; only src/platform differs.
-
 import { mount } from 'svelte';
 import 'pretendard/dist/web/variable/pretendardvariable.css';
 import './app/style.css';

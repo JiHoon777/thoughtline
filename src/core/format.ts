@@ -12,7 +12,7 @@
 // positions are written back on the next save.
 
 import { NO_HEIGHTS, bounds, freeSpot, placed, secRect, sides, th, type Heights, type Rect } from './geometry';
-import { W, emptyDoc, ordered, uid, type Doc, type Section, type Thought } from './model';
+import { W, emptyDoc, ordered, uid, type Doc, type Draft, type Section, type Thought } from './model';
 
 // code is one of 'json' | 'notCanvas' | 'arrays'; the UI turns it into words.
 export class FormatError extends Error {
@@ -157,7 +157,7 @@ export function parseCanvas(src: string, newId: () => string = uid): Parsed {
 }
 
 // Gives a position to every thought and topic that came without one, in thinking order.
-function placeMissing(m: Doc) {
+function placeMissing(m: Draft) {
   let count = 0;
   const outside = () => {
     const b = bounds(m, NO_HEIGHTS);

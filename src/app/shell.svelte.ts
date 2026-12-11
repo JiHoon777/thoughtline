@@ -27,7 +27,7 @@ interface Ask {
 
 const LAST_KEY = 'thoughtline.last';
 const DEFAULT_FOLDER = 'Thoughtline';
-const TOAST = 3200; // ms
+const TOAST_MS = 3200;
 
 const STARTER: Starter = {
   files: { 'AGENTS.md': AGENTS_MD, 'CLAUDE.md': '@AGENTS.md\n' },
@@ -78,10 +78,8 @@ export class Shell {
   readonly say: Say = (key, slots) => {
     this.toast = { text: t(key, slots), on: true };
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => (this.toast = { ...this.toast, on: false }), TOAST);
+    this.toastTimer = setTimeout(() => (this.toast = { ...this.toast, on: false }), TOAST_MS);
   };
-
-  // ---- the folder
 
   async useFolder(fs: FolderFS) {
     this.ask = null;
@@ -114,8 +112,6 @@ export class Shell {
       this.say('toast.revealFailed', { error: textOf(e) });
     }
   }
-
-  // ---- what the session tells
 
   private hear(e: SessionEvent) {
     switch (e.k) {

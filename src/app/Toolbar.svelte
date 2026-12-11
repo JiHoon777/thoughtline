@@ -10,6 +10,6 @@
   <button class="tb" type="button" title={t('tools.topicTip')} onclick={() => editor.newTopic()}><Icon name="topic" /><span>{t('tools.topic')}</span></button>
   <button class="tb" type="button" title={t('tools.thoughtTip')} onclick={() => editor.newThought()}><Icon name="thought" /><span>{t('tools.thought')}</span></button>
   <span class="dv"></span>
-  <button class="tb ic" type="button" aria-label={t('undo')} title={t('undo.tip')} disabled={!editor.canUndo && !editor.editing?.ifEmpty} onclick={() => editor.undo()}><Icon name="undo" /></button>
+  <button class="tb ic" type="button" aria-label={t('undo')} title={t('undo.tip')} disabled={!editor.canUndo && !editor.editing?.docIfEmpty} onclick={() => editor.undo()}><Icon name="undo" /></button>
   <button class="tb ic" type="button" aria-label={t('redo')} title={t('redo.tip')} disabled={!editor.canRedo} onclick={() => editor.redo()}><Icon name="redo" /></button>
 </div>

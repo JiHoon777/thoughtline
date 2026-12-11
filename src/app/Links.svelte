@@ -12,9 +12,9 @@
   }
 
   const pulled = $derived.by(() => {
-    const a = editor.arrow && cards.get(editor.arrow.from);
+    const a = editor.pulledLink && cards.get(editor.pulledLink.from);
     if (!a) return null;
-    const r = cardRect(a, editor.heights), { x, y } = editor.arrow!.to;
+    const r = cardRect(a, editor.heights), { x, y } = editor.pulledLink!.to;
     return pathD(r.x + r.w, r.y + r.h / 2, x, y, 'h');
   });
 </script>

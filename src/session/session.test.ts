@@ -22,14 +22,12 @@ const files = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Rec
 const saved = (map: string) => texts(parseCanvas(files()[`${map}.canvas`]).doc);
 const put = (text: Record<string, string>) => localStorage.setItem(STORAGE_KEY, JSON.stringify(text));
 
-// Someone else writes the folder; the app is told of it.
 function outside(change: (f: Record<string, string>) => void) {
   const oldValue = localStorage.getItem(STORAGE_KEY), now = files();
   change(now);
   put(now);
   window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, oldValue, newValue: JSON.stringify(now) }));
 }
-// Someone else writes the folder, and the app has not noticed yet.
 const unnoticed = (map: string, text: string) => put({ ...files(), [`${map}.canvas`]: text });
 
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);

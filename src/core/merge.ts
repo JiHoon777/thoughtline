@@ -1,11 +1,11 @@
-import type { Doc, Link, Section, Thought } from './model';
+import type { Doc, Draft, Link, Section, Thought } from './model';
 
 // Three-way merge used when the file changes on disk while the map is open.
 // Whatever the person changed since the last save wins; everything else comes from disk.
 export function merge(base: Doc, ours: Doc, theirs: Doc): { doc: Doc; keptLocal: boolean } {
-  const out: Doc = JSON.parse(JSON.stringify(theirs));
+  const out: Draft = JSON.parse(JSON.stringify(theirs));
   let kept = false;
-  function apply<T extends { id: string }>(b: T[], o: T[], list: T[], sig: (x: T) => string) {
+  function apply<T extends { id: string }>(b: readonly T[], o: readonly T[], list: T[], sig: (x: T) => string) {
     const bm = new Map(b.map((x) => [x.id, x])), om = new Map(o.map((x) => [x.id, x]));
     for (const [id, x] of om) {
       const bx = bm.get(id);

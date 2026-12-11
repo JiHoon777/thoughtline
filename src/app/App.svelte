@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { actionFor, type Action } from '../canvas/keymap';
   import Canvas from './Canvas.svelte';
   import ContextBar from './ContextBar.svelte';
@@ -16,8 +17,7 @@
 
   let { platform }: { platform: Platform } = $props();
 
-  // svelte-ignore state_referenced_locally
-  const shell = new Shell(platform), { editor } = shell;
+  const shell = untrack(() => new Shell(platform)), { editor } = shell;
   void shell.start();
 
   $effect(() => {
@@ -92,13 +92,13 @@
     <button class="btn" id="bPlay" type="button" title={t('play.tip')} disabled={editor.locked} onclick={play}><Icon name="replay" /><span class="lb">{t('play')}</span></button>
   </div>
 </header>
-<main id="main" class:has-panel={editor.detail}>
+<main id="main" class:has-panel={editor.panelThought}>
   <Canvas {editor} />
   <ContextBar {editor} />
   {#if editor.empty}<Empty {shell} />{/if}
   {#if shell.ask}<Gate {shell} saved={shell.ask.saved} />{/if}
   {#if shell.problem}<div id="err" class="float card-box" role="alert"><h2>{t('err.title')}</h2><p id="errMsg">{shell.problem}</p></div>{/if}
-  {#if editor.detail}<DetailPanel {editor} thought={editor.detail} />{/if}
+  {#if editor.panelThought}<DetailPanel {editor} thought={editor.panelThought} />{/if}
   {#if !editor.readOnly}<Toolbar {editor} />{/if}
   {#if !editor.replay}
     <KeysHelp {shell} />

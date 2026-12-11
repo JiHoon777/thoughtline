@@ -115,7 +115,7 @@ describe('끌기', () => {
     press(BLANK, { x: 500, y: 500 });
     g.move(1, { x: 530, y: 480 });
     expect(editor.cam).toEqual({ ...before, x: before.x + 30, y: before.y - 20 });
-    expect(editor.detail?.id).toBe('a');
+    expect(editor.panelThought?.id).toBe('a');
     expect(store.canUndo).toBe(false);
   });
 

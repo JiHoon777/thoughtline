@@ -8,12 +8,12 @@
 
   let { editor }: { editor: Editor } = $props();
 
-  const RESIZED_AFTER = 150; // ms
-  const GRID = 22, LINE = 24; // px
+  const RESIZED_AFTER_MS = 150;
+  const GRID_PX = 22, LINE_PX = 24;
 
   let stage: HTMLElement;
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-  const grid = $derived(GRID * editor.cam.z * (editor.far ? 2 : 1));
+  const grid = $derived(GRID_PX * editor.cam.z * (editor.far ? 2 : 1));
 
   function at(e: MouseEvent) {
     const r = stage.getBoundingClientRect();
@@ -39,14 +39,14 @@
   function onwheel(e: WheelEvent) {
     e.preventDefault();
     if (e.ctrlKey || e.metaKey) return editor.wheel(at(e), 0, e.deltaY, true);
-    const k = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1;
+    const k = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_PX : 1;
     if (e.shiftKey) editor.wheel(at(e), (e.deltaX || e.deltaY) * k, 0, false);
     else editor.wheel(at(e), e.deltaX * k, e.deltaY * k, false);
   }
 
   function onresize() {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => editor.resized(), RESIZED_AFTER);
+    resizeTimer = setTimeout(() => editor.resized(), RESIZED_AFTER_MS);
   }
 </script>
 

@@ -20,7 +20,7 @@ export interface Handlers {
   pinch(from: [Pt, Pt], to: [Pt, Pt], starting: boolean): void;
 }
 
-const DRAG = 4; // px
+const DRAG_PX = 4;
 const DOUBLE = { ms: 400, px: 24 };
 
 const far = (a: Pt, b: Pt, px: number) => Math.hypot(a.x - b.x, a.y - b.y) >= px;
@@ -49,7 +49,7 @@ export class Gestures {
     if (this.pinching && this.fingers.size >= 2) this.on.pinch(this.pinching, this.two(), false);
     const h = this.held;
     if (!h) return;
-    h.dragging ||= far(h.from, p, DRAG);
+    h.dragging ||= far(h.from, p, DRAG_PX);
     if (h.dragging) this.on.drag(h.target, h.from, p);
   }
 

@@ -14,10 +14,9 @@
   const prev = $derived(found(doc.links.filter((l) => l.to === thought.id).map((l) => l.from)));
   const next = $derived(found(doc.links.filter((l) => l.from === thought.id).map((l) => l.to)));
 
-  let step = {}; // what is typed until the person goes elsewhere is undone at once
+  let undoGroup = {};
 
-  // As tall as its text. While the person types, what they typed stays even if the file changes.
-  const holding = (text: string): Attachment<HTMLTextAreaElement> => (el) => {
+  const asTallAsItsText = (text: string): Attachment<HTMLTextAreaElement> => (el) => {
     if (document.activeElement !== el) el.value = text;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight + 2}px`;
@@ -34,9 +33,9 @@
     rows="1"
     aria-label={label}
     {placeholder}
-    onfocus={() => (step = {})}
-    oninput={(e) => editor.writeDetail(thought.id, name, e.currentTarget.value, step)}
-    {@attach holding(thought[name])}
+    onfocus={() => (undoGroup = {})}
+    oninput={(e) => editor.writeDetail(thought.id, name, e.currentTarget.value, undoGroup)}
+    {@attach asTallAsItsText(thought[name])}
   ></textarea>
 {/snippet}
 

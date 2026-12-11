@@ -1,10 +1,7 @@
-// Keeps the layers in docs/architecture.md apart.
-
 import { describe, expect, it } from 'vitest';
 
 const FILES = import.meta.glob<string>('./**/*.{ts,svelte}', { query: '?raw', import: 'default', eager: true });
 
-// What each layer may import, besides itself.
 const MAY_USE: Record<string, string[]> = {
   core: [],
   i18n: [],
@@ -21,7 +18,6 @@ const sources = Object.entries(FILES).filter(([path]) => !isTest(path));
 const layerOf = (path: string) => path.split('/')[1];
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(^|\s)\/\/.*$/gm, '');
 
-// The layer or package each import of a file leads to.
 function importsOf(path: string, text: string) {
   return [...code(text).matchAll(/^\s*(?:(?:import|export|\})[^'\n]*\sfrom|import)\s+'([^']+)'|\bimport\('([^']+)'\)/gm)].map(([, still, dynamic]) => {
     const to = still ?? dynamic;

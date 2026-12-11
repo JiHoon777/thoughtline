@@ -16,8 +16,7 @@ export interface Made {
 }
 
 function freshId(m: Doc, prefix: string, newId: () => string = uid) {
-  const others = [...m.extraNodes, ...m.extraEdges] as { id?: unknown }[];
-  const taken = new Set<unknown>([...m.sections, ...m.thoughts, ...m.links, ...others].map((x) => x.id));
+  const taken = new Set<unknown>([...m.sections, ...m.thoughts, ...m.links, ...m.extraNodes, ...m.extraEdges].map((x) => x.id));
   let id = prefix + newId();
   while (taken.has(id)) id = prefix + newId();
   return id;
@@ -28,8 +27,6 @@ function add(m: Doc, sid: string, at: Pt, mk: Maker): Made {
   const t: Thought = { id, sid, text: '', note: '', x: Math.round(at.x), y: Math.round(at.y), by: null, n: seq };
   return { doc: { ...m, seq, thoughts: [...m.thoughts, t] }, id };
 }
-
-// ---- adding
 
 // To the right, following from the thought.
 export function addNext(m: Doc, id: string, mk: Maker): Made | null {
@@ -90,8 +87,6 @@ export function addTopic(m: Doc, title: string, center: Pt, mk: Maker): Made {
 // With its corner at a point.
 export const addTopicAt = (m: Doc, p: Pt, mk: Maker): Made => topicAt(m, '', { x: p.x - 30, y: p.y - 30 }, mk);
 
-// ---- changing
-
 function setThought(m: Doc, id: string, patch: Partial<Thought>): Doc {
   const t = thoughtOf(m, id);
   if (!t || !differs(t, patch)) return m;
@@ -129,8 +124,6 @@ export function link(m: Doc, from: string, to: string, newId?: () => string): Do
   if (from === to || m.links.some((l) => l.from === from && l.to === to)) return m;
   return { ...m, links: [...m.links, { id: freshId(m, 'l', newId), from, to }] };
 }
-
-// ---- deleting
 
 function removeThoughts(m: Doc, gone: (t: Thought) => boolean): Doc {
   const ids = new Set(m.thoughts.filter(gone).map((t) => t.id));

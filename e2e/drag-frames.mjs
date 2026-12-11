@@ -1,9 +1,3 @@
-// Measures how long a frame takes while one card of a 300-card map is dragged.
-//
-//   node e2e/drag-frames.mjs <name>=<built folder> [<name>=<built folder> ...] [--rounds 5]
-//
-// Every round opens each build once, in turn, in the installed Chrome.
-
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 
@@ -11,6 +5,10 @@ const args = process.argv.slice(2);
 const flag = args.indexOf('--rounds');
 const rounds = flag < 0 ? 5 : Number(args.splice(flag, 2)[1]);
 const builds = args.map((a) => a.split('='));
+if (!builds.length) {
+  console.error('node e2e/drag-frames.mjs <name>=<built folder> [<name>=<built folder> ...] [--rounds 5]');
+  process.exit(2);
+}
 
 const TOPICS = 20, PER_TOPIC = 15, MOVES = 180;
 
@@ -44,7 +42,6 @@ async function traced(cdp, work) {
   return events;
 }
 
-// Average time between drawn frames, and how long the page's main thread worked for each of them.
 function frames(events) {
   const pid = events.find((e) => e.name === 'EventDispatch' && e.args?.data?.type === 'pointermove')?.pid;
   const moves = events.filter((e) => e.pid === pid && e.name === 'EventDispatch' && e.args.data.type === 'pointermove');
@@ -52,7 +49,7 @@ function frames(events) {
   const within = (e) => e.pid === pid && e.ts >= from && e.ts <= to;
   const drawn = events.filter((e) => e.name === 'DrawFrame' && within(e)).map((e) => e.ts).sort((a, b) => a - b);
   const busy = events.filter((e) => within(e) && e.tid === main && e.ph === 'X' && e.name.endsWith('RunTask')).reduce((s, e) => s + e.dur, 0);
-  return { moves: moves.length, frame: (drawn.at(-1) - drawn[0]) / (drawn.length - 1) / 1000, work: busy / drawn.length / 1000 };
+  return { moves: moves.length, msPerFrame: (drawn.at(-1) - drawn[0]) / (drawn.length - 1) / 1000, mainThreadMsPerFrame: busy / drawn.length / 1000 };
 }
 
 async function drag(browser, url, { wholeMap, slow }) {
@@ -94,7 +91,7 @@ for (const setup of [{ wholeMap: false, slow: 1 }, { wholeMap: true, slow: 1 }, 
   const results = new Map(builds.map(([name]) => [name, []]));
   for (let i = 0; i < rounds; i++) for (const [b, [name]] of builds.entries()) results.get(name).push(await drag(browser, `http://localhost:${4180 + b}/`, setup));
   console.log(`\n${setup.wholeMap ? 'whole map on screen' : 'as opened'}${setup.slow > 1 ? `, CPU slowed ${setup.slow}x` : ''}`);
-  for (const [name, rs] of results) console.log(`  ${name.padEnd(10)} frame ${show(rs.map((r) => r.frame))} ms, main thread ${show(rs.map((r) => r.work))} ms/frame, ${mean(rs.map((r) => r.moves)).toFixed(0)} moves handled`);
+  for (const [name, rs] of results) console.log(`  ${name.padEnd(10)} frame ${show(rs.map((r) => r.msPerFrame))} ms, main thread ${show(rs.map((r) => r.mainThreadMsPerFrame))} ms/frame, ${mean(rs.map((r) => r.moves)).toFixed(0)} moves handled`);
 }
 await browser.close();
 await Promise.all(servers.map((s) => s.close()));

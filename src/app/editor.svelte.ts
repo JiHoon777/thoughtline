@@ -108,9 +108,6 @@ export class Editor implements Handlers {
   private get view(): View {
     return { w: this.width, h: this.height };
   }
-  private get maker() {
-    return { heights: this.heights };
-  }
   private has({ kind, id }: { kind: Selected['kind']; id: string }) {
     return (kind === 'thought' ? this.doc.thoughts : kind === 'topic' ? this.doc.sections : this.doc.links).some((x) => x.id === id);
   }
@@ -171,6 +168,12 @@ export class Editor implements Handlers {
   private draw() {
     flushSync();
     this.sizes.read();
+  }
+
+  // What a command needs to put something new next to the cards as they are now.
+  private measured() {
+    this.draw();
+    return { heights: this.heights };
   }
 
   // ---- the open map changed
@@ -286,12 +289,12 @@ export class Editor implements Handlers {
 
   next(id: string, mode: 'next' | 'beside') {
     this.finish();
-    if (!this.readOnly) this.editNew('thought', (mode === 'next' ? addNext : addBeside)(this.doc, id, this.maker));
+    if (!this.readOnly) this.editNew('thought', (mode === 'next' ? addNext : addBeside)(this.doc, id, this.measured()));
   }
 
   addIn(sid: string) {
     this.finish();
-    if (!this.readOnly) this.editNew('thought', addInTopic(this.doc, sid, this.maker));
+    if (!this.readOnly) this.editNew('thought', addInTopic(this.doc, sid, this.measured()));
   }
 
   // To the selection: the next thought, or a thought in the topic.
@@ -302,13 +305,13 @@ export class Editor implements Handlers {
 
   newTopic() {
     this.finish();
-    if (!this.readOnly) this.editNew('topic', addTopic(this.doc, '', this.center(), this.maker));
+    if (!this.readOnly) this.editNew('topic', addTopic(this.doc, '', this.center(), this.measured()));
   }
 
   // The first topic of an empty map, with room for its first thought.
   start(title: string) {
-    const topic = addTopic(this.doc, title, this.center(), this.maker);
-    this.editNew('thought', addInTopic(topic.doc, topic.id, this.maker), topic.doc);
+    const topic = addTopic(this.doc, title, this.center(), this.measured());
+    this.editNew('thought', addInTopic(topic.doc, topic.id, this.measured()), topic.doc);
   }
 
   newThought() {
@@ -331,8 +334,8 @@ export class Editor implements Handlers {
 
   private createAt(p: Pt) {
     const s = secAt(this.doc, p, this.heights);
-    if (s) this.editNew('thought', addAt(this.doc, s.id, p, this.maker));
-    else this.editNew('topic', addTopicAt(this.doc, p, this.maker));
+    if (s) this.editNew('thought', addAt(this.doc, s.id, p, this.measured()));
+    else this.editNew('topic', addTopicAt(this.doc, p, this.measured()));
   }
 
   // ---- other changes
@@ -350,8 +353,9 @@ export class Editor implements Handlers {
   }
 
   undo() {
+    const unwritten = this.editing?.ifEmpty ? this.doc : null;
     this.finish();
-    if (this.locked || !this.canUndo) return;
+    if (this.locked || !this.canUndo || this.doc === unwritten) return; // taking away a new card nobody wrote on is enough
     this.sel = null;
     this.store.undo();
   }
@@ -484,7 +488,7 @@ export class Editor implements Handlers {
   private dropArrow(from: string, at: Pt) {
     const over = cardAt(this.doc, at, this.heights);
     if (over) this.store.apply(link(this.doc, from, over.id));
-    else this.editNew('thought', addLinked(this.doc, from, at, this.maker));
+    else this.editNew('thought', addLinked(this.doc, from, at, this.measured()));
   }
 
   abort() {

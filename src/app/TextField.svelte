@@ -8,7 +8,7 @@
 
   function takeCaret(el: HTMLElement) {
     if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true'; // a browser that does not know plaintext-only
-    el.focus();
+    el.focus({ preventScroll: true }); // the camera brings it into view
     const end = document.createRange(), selection = getSelection()!;
     end.selectNodeContents(el);
     end.collapse(false);

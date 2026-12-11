@@ -176,6 +176,18 @@ describe('적기', () => {
     expect(editor.sel).toBeNull();
   });
 
+  it('적던 새 생각을 되돌리면 그 생각만 없어진다. 빈 채였어도 앞서 한 일은 그대로다', () => {
+    const { editor, store, texts } = open();
+    store.apply(setText(store.doc, 'a', '앞서 고친 글'));
+    for (const text of ['', '적던 글']) {
+      editor.next('a', 'next');
+      editor.typed(text);
+      editor.undo();
+      expect(editor.editing).toBeNull();
+      expect(texts()).toEqual(['앞서 고친 글', 'b', 'c']);
+    }
+  });
+
   it('줄마다 앞뒤 빈칸과 빈 줄을 뺀다. 주제 이름은 한 줄로 만든다', () => {
     const { editor, store, texts, write } = open();
     editor.edit('thought', 'a');

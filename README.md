@@ -64,6 +64,8 @@ pnpm install
 pnpm dev          # web app at http://localhost:1420
 pnpm tauri dev    # desktop app
 pnpm build        # web build in dist/
+pnpm test         # unit tests
+pnpm test:e2e     # browser tests, in the Google Chrome you have installed
 pnpm tauri build  # desktop installers
 ```
 
@@ -74,6 +76,7 @@ src/
   ui/        the canvas editor and styles
   i18n/      Korean and English
   main.ts    app shell: opens the folder, saves, follows outside changes
+e2e/         browser tests
 src-tauri/   desktop shell
 ```
 

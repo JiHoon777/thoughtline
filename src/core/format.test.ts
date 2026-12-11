@@ -141,6 +141,14 @@ describe('parseCanvas 의 경계 경우', () => {
     expect(r.doc.extraEdges).toEqual([{ id: 'e1', fromNode: 'a', toNode: 'f' }]);
   });
 
+  it('앱이 쓰지 않는 노드는 id 가 겹쳐도 그대로 둔다', () => {
+    const r = parse(file({
+      nodes: [{ id: 'a', type: 'text', text: '생각', x: 0, y: 0 }, { id: 'a', type: 'file', file: 'a.md', x: 300, y: 0, width: 100, height: 100 }],
+    }));
+    expect(r.doc.thoughts.map((t) => t.id)).toEqual(['a']);
+    expect(r.doc.extraNodes).toEqual([{ id: 'a', type: 'file', file: 'a.md', x: 300, y: 0, width: 100, height: 100 }]);
+  });
+
   it('좌표가 없거나 하나만 있는 생각은 놓이고 저장을 부른다', () => {
     const r = parse(file({ nodes: [{ id: 'a', type: 'text', text: '좌표 없음' }, { id: 'b', type: 'text', text: 'x 만', x: 40 }] }));
     expect(r.changed).toBe(true);

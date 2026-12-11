@@ -36,4 +36,5 @@
   - 카드의 `card.next`·`card.side` 손잡이는 `tabindex=-1`이라 키보드로 닿지 않는다. Tab·Enter 단축키가 같은 일을 한다.
   - 지도 파일이 바깥에서 지워지거나 이름이 바뀐 것을 알아채기 전에 저장하면 옛 이름으로 다시 만들어진다(`src/session/session.ts`의 `save`). 코드로만 확인했다.
   - 저장이 실패하면 다음에 고치거나 앱을 닫을 때까지 다시 시도하지 않는다(`src/session/session.ts`의 `save`). 코드로만 확인했다.
+- 002 의 리뷰에서 전부터 있던 문제가 약 30건 나왔다(글을 잃는 것, 데스크톱 앱 권한, 휴대폰과 키보드). 목록은 `docs/done/002-ui-svelte-migration.md`의 "리뷰"에 있다.
 - GitHub 의 `ubuntu-22.04` 러너가 2027-04-17 에 없어진다([runner-images#14254](https://github.com/actions/runner-images/issues/14254)). 그 전 3~4월에는 일부러 실패시키는 날이 네 번 있다. `ci.yml`과 `release.yml`이 쓴다. Linux 설치 파일이 요구하는 glibc 가 올라가므로 데스크톱을 같이 확인해야 한다.

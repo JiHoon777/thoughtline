@@ -1,12 +1,12 @@
 ---
 id: '002'
 title: 변경 명령을 core 로 꺼내고 화면을 Svelte 5 로 옮기기
-status: To Do
+status: In Progress
 labels: [core, ui]
 priority: high
 dependencies: ['001']
 created_date: 2026-12-10
-updated_date: 2026-12-10
+updated_date: 2026-12-11
 ---
 
 ## Description
@@ -52,6 +52,7 @@ updated_date: 2026-12-10
 - [ ] #12 흐름 재생, 50% 아래 원거리 보기, 상세 패널, 맥락 도구막대, 375px 폭의 아래 시트를 브라우저에서 확인한다.
 - [ ] #13 카드 300장짜리 지도에서 카드를 끌 때, Chrome 성능 기록의 평균 프레임 시간이 지금 편집기보다 길지 않다. 같은 기계에서 잰 두 수치를 Implementation Notes 에 적는다.
 - [ ] #14 데스크톱 앱에서 지도 열기, 고치기, 바깥 변경 반영을 손으로 확인한다.
+- [ ] #15 카드와 주제에 역할과 접근 가능한 이름이 있고, E2E 가 카드와 주제를 화면 글자 대신 그것으로 잡는다.
 
 <!-- AC:END -->
 
@@ -66,6 +67,67 @@ updated_date: 2026-12-10
 
 ## Implementation Plan
 
+무엇을 하나: 문서를 바꾸는 일을 core 의 순수 함수로, 지도 열기·저장을 `src/session/`으로 꺼내고, 화면을 Svelte 5 로 다시 써서 `src/ui/editor.ts`를 없앤다. 화면 모양과 파일 형식은 바꾸지 않는다.
+
+플레이북: refactoring. 동작을 고정하는 장치는 001 의 단위 테스트 58개와 E2E 15개다. E2E 는 새 화면에서 고치지 않은 채로 먼저 통과시키고(#11), 그다음에 선택자를 바꾼다(#15).
+
+### 모양
+
+```
+core/model.ts      Doc 과 그 부품. 만든 뒤에는 바꾸지 않는다
+core/geometry.ts   주제 상자, 선, 빈자리. 카드 높이(Heights)를 인자로 받는다
+core/commands.ts   (doc, 인자) => doc. 바뀐 것이 없으면 같은 doc 을 돌려준다
+core/store.ts      DocStore: 지금 doc, 되돌리기, 구독
+core/format.ts     파일 읽기와 쓰기. serializeCanvas(doc, heights)
+core/merge.ts      세 갈래 병합
+session/session.ts Session: 폴더, 지도 열기, 저장 예약, 감시, 병합, 잠금. 화면에는 사건(event)으로 알린다
+canvas/camera.ts   카메라 계산
+canvas/gestures.ts 포인터를 누르기, 끌기, 두 손가락으로 가른다. DOM 을 모른다
+canvas/keymap.ts   키 하나를 할 일(Action) 하나로
+app/editor.svelte.ts  Editor: 선택, 편집, 카메라, 재생, 잰 높이
+app/*.svelte          화면
+```
+
+- **적는 중, 끄는 중인 것은 문서가 아니다.** `Editor.preview`가 "끝나면 이렇게 될 문서"를 들고, 화면은 `preview ?? doc`을 그린다. 끝날 때 `DocStore.apply`를 한 번 부른다. 그래서 명령 하나, 끌기 한 번, 카드 하나 적기가 저절로 되돌리기 한 단계가 되고, 빈 카드나 끌다 만 위치가 파일에 쓰이지 않는다.
+- 옆 패널에서 적는 글만 적을 때마다 저장하고 한 단계로 묶는다. `apply(doc, step)`에 같은 `step`을 주면 앞 단계에 합친다.
+- 새 id 는 명령이 받은 `newId`로 만든다. 문서에 있는 id 와 겹치면 다시 만든다.
+
+### 순서
+
+걸음마다 `pnpm build && pnpm test`와 E2E 가 통과한 뒤 커밋한다.
+
+1. 도구: svelte, @sveltejs/vite-plugin-svelte, svelte-check. `pnpm build`를 `svelte-check && vite build`로.
+2. core: `geometry.ts`, `merge.ts`로 나누고 `H`를 없앤다(#4). `commands.ts`와 `store.ts`, 그 테스트(#1, #2).
+3. `canvas/`: 카메라, 키, 손짓과 그 테스트(#7).
+4. `session/`과 테스트(#6).
+5. `app/`과 `main.ts`. `editor.ts`, `index.html`의 화면 마크업, `data-i18n` 처리를 지운다(#8, #9).
+6. 층 검사 테스트(#5). E2E 선택자(#15).
+7. 300장 끌기 다시 재기(#13), 데스크톱 빌드와 확인(#10, #14), `docs/architecture.md` 고치기.
+
+### 성공 기준
+
+- #1~#7, #9: `pnpm test`의 테스트 이름. #9 는 E2E 도.
+- #8: `src/ui/editor.ts`가 없고, 층 검사 테스트가 통과한다.
+- #10: `pnpm build`, `pnpm tauri build` 출력.
+- #11, #15: `pnpm test:e2e` 출력. #11 은 선택자를 바꾸기 전의 E2E 로 본다.
+- #12: `frontend-evaluator` 에이전트(데스크톱, 375×812).
+- #13: `node e2e/drag-frames.mjs before=<main 빌드> after=<이 브랜치 빌드>`.
+- #14: 데스크톱 앱을 따로 만든 폴더로 열어 확인한다. 사용자의 지도 폴더는 건드리지 않는다.
+
 ## Implementation Notes
+
+### Baseline
+
+- `pnpm build` 통과, `pnpm test` 58개 통과, `pnpm test:e2e` 15개 통과(2026-12-11, main `a1f303b`).
+
+### 사용자가 정한 것
+
+- 2026-12-11: 카드와 주제에 역할과 이름을 붙이는 일을 이 항목에서 한다(#15).
+
+### 정한 것
+
+- TypeScript 를 7.0.2 에서 6 으로 내린다 — `svelte-check`가 지금 정식 TypeScript 7.0 을 모른다(공식 문서: TypeScript 5·6, 또는 아직 시험판인 7.1 이상). 내리지 않으면 `.svelte` 파일의 타입을 확인할 수 없다 — 7.1 이 정식으로 나오면 다시 올린다. 그때까지 타입 검사가 조금 느리다.
+- 이름과 파일 나누기는 필요한 것만 한다. `Section`을 `Topic`으로 바꾸지 않고, `format.ts`를 넷으로 쪼개지 않는다 — 읽는 부담이 줄지 않는다(principle-laziness-protocol) — `docs/architecture.md`의 그림을 지금 파일에 맞춘다.
+- DESIGN.md 는 만들지 않는다 — 있는 화면을 그대로 옮기는 항목이라 새로 정할 디자인이 없다 — 나중에 화면을 새로 만들 때 만들면 된다.
 
 ## Final Summary

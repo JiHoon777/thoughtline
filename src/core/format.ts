@@ -11,10 +11,8 @@
 // Thoughts and topics may come without x/y; they are placed here and the
 // positions are written back on the next save.
 
-import {
-  W, bounds, emptyDoc, freeSpot, ordered, placed, secRect, sides, th, uid,
-  type Doc, type Link, type Rect, type Section, type Thought,
-} from './model';
+import { NO_HEIGHTS, bounds, freeSpot, placed, secRect, sides, th, type Heights, type Rect } from './geometry';
+import { W, emptyDoc, ordered, uid, type Doc, type Draft, type Section, type Thought } from './model';
 
 // code is one of 'json' | 'notCanvas' | 'arrays'; the UI turns it into words.
 export class FormatError extends Error {
@@ -159,11 +157,11 @@ export function parseCanvas(src: string, newId: () => string = uid): Parsed {
 }
 
 // Gives a position to every thought and topic that came without one, in thinking order.
-function placeMissing(m: Doc) {
+function placeMissing(m: Draft) {
   let count = 0;
   const outside = () => {
-    const b = bounds(m);
-    return b ? { x: b.x1 + 80, y: b.y0 } : { x: 0, y: 0 };
+    const b = bounds(m, NO_HEIGHTS);
+    return b ? { x: b.x + b.w + 80, y: b.y } : { x: 0, y: 0 };
   };
   const byId = new Map(m.thoughts.map((t) => [t.id, t]));
   for (const t of m.thoughts) {
@@ -181,14 +179,14 @@ function placeMissing(m: Doc) {
     } else if (s && mates.length) {
       // Under the topic's other thoughts.
       x = Math.min(...mates.map((o) => o.x));
-      y = Math.max(...mates.map((o) => o.y + th(o))) + 28;
+      y = Math.max(...mates.map((o) => o.y + th(o, NO_HEIGHTS))) + 28;
     } else if (s && placed(s)) {
       x = s.x + 24;
       y = s.y + 60;
     } else if (parent) {
       // First thought of a new topic: start it beside the topic it grew from.
       const ps = m.sections.find((q) => q.id === parent.sid);
-      const r = ps ? secRect(m, ps) : { x: parent.x - 24, y: parent.y - 60, w: W + 48, h: 0 };
+      const r = ps ? secRect(m, ps, NO_HEIGHTS) : { x: parent.x - 24, y: parent.y - 60, w: W + 48, h: 0 };
       x = r.x + r.w + 84;
       y = parent.y;
     } else {
@@ -196,7 +194,7 @@ function placeMissing(m: Doc) {
       x = f.x + 24;
       y = f.y + 60;
     }
-    const p = freeSpot(m, x, y);
+    const p = freeSpot(m, x, y, NO_HEIGHTS);
     t.x = p.x;
     t.y = p.y;
     count++;
@@ -217,17 +215,18 @@ function placeMissing(m: Doc) {
 
 const R = Math.round;
 
-export function serializeCanvas(m: Doc): string {
+// heights: how tall each card is drawn, for other apps that open the file.
+export function serializeCanvas(m: Doc, heights: Heights = NO_HEIGHTS): string {
   const nodes: unknown[] = [], ids = new Set<string>();
   for (const s of m.sections) {
-    const r = secRect(m, s);
+    const r = secRect(m, s, heights);
     const color = s.rawColor && colorIndex(s.rawColor) === s.c ? s.rawColor : TO_PRESET[s.c];
     ids.add(s.id);
     nodes.push({ ...s.extra, id: s.id, type: 'group', label: s.title, x: R(r.x), y: R(r.y), width: R(r.w), height: R(r.h), ...(color ? { color } : {}) });
   }
   for (const t of ordered(m)) {
     ids.add(t.id);
-    nodes.push({ ...t.extra, id: t.id, type: 'text', text: joinText(t), x: R(t.x), y: R(t.y), width: W, height: R(th(t)), ...(t.by ? { author: t.by } : {}) });
+    nodes.push({ ...t.extra, id: t.id, type: 'text', text: joinText(t), x: R(t.x), y: R(t.y), width: W, height: R(th(t, heights)), ...(t.by ? { author: t.by } : {}) });
   }
   for (const n of m.extraNodes) {
     nodes.push(n);
@@ -243,40 +242,4 @@ export function serializeCanvas(m: Doc): string {
   }
   for (const e of m.extraEdges) if (isObj(e) && ids.has(str(e.fromNode)) && ids.has(str(e.toNode))) edges.push(e);
   return JSON.stringify({ nodes, edges }, null, '\t') + '\n';
-}
-
-// Three-way merge used when the file changes on disk while the map is open.
-// Whatever the person changed since the last save wins; everything else comes from disk.
-export function merge(base: Doc, ours: Doc, theirs: Doc): { doc: Doc; keptLocal: boolean } {
-  const out: Doc = JSON.parse(JSON.stringify(theirs));
-  let kept = false;
-  function apply<T extends { id: string }>(b: T[], o: T[], list: T[], sig: (x: T) => string) {
-    const bm = new Map(b.map((x) => [x.id, x])), om = new Map(o.map((x) => [x.id, x]));
-    for (const [id, x] of om) {
-      const bx = bm.get(id);
-      if (bx && sig(bx) === sig(x)) continue;
-      kept = true;
-      const i = list.findIndex((y) => y.id === id);
-      const copy = JSON.parse(JSON.stringify(x)) as T;
-      if (i >= 0) list[i] = copy;
-      else list.push(copy);
-    }
-    for (const id of bm.keys())
-      if (!om.has(id)) {
-        const i = list.findIndex((y) => y.id === id);
-        if (i >= 0) {
-          list.splice(i, 1);
-          kept = true;
-        }
-      }
-  }
-  apply<Section>(base.sections, ours.sections, out.sections, (s) => JSON.stringify([s.title, s.c, s.x, s.y]));
-  apply<Thought>(base.thoughts, ours.thoughts, out.thoughts, (t) => JSON.stringify([t.sid, t.text, t.note, t.x, t.y, t.by]));
-  apply<Link>(base.links, ours.links, out.links, (l) => l.from + '>' + l.to);
-  const sids = new Set(out.sections.map((s) => s.id)), tids = new Set(out.thoughts.map((t) => t.id));
-  for (const t of out.thoughts) if (t.sid && !sids.has(t.sid)) t.sid = '';
-  out.links = out.links.filter((l) => tids.has(l.from) && tids.has(l.to));
-  out.thoughts.forEach((t, i) => (t.n = i + 1));
-  out.seq = out.thoughts.length;
-  return { doc: out, keptLocal: kept };
 }

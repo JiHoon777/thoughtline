@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { merge } from './format';
+import { merge } from './merge';
 import { emptyDoc, type Doc, type Thought } from './model';
 
 const thought = (id: string, text = id, sid = ''): Thought => ({ id, sid, text, note: '', x: 0, y: 0, by: null, n: 0 });
@@ -66,7 +66,7 @@ describe('바깥 변경 병합', () => {
     const ours = doc([thought('a', '사람'), thought('b')]), theirs = doc([thought('a'), thought('b', '디스크')]);
     const before = JSON.stringify([base, ours, theirs]);
     const r = merge(base, ours, theirs);
-    r.doc.thoughts[0].text = '바꿈';
+    Object.assign(r.doc.thoughts[0], { text: '바꿈' });
     expect(JSON.stringify([base, ours, theirs])).toBe(before);
   });
 });

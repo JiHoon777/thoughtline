@@ -1,13 +1,35 @@
 {
   "enabledPlugins": {
     "workflow@j-dev-kit": true,
-    "typescript-lsp@anthropic-plugin-directory": true
+    "typescript-lsp@anthropic-plugin-directory": true,
+    "svelte@svelte": true,
+    "frontend-design@anthropic-plugin-directory": true,
+    "chrome-devtools-mcp@chrome-devtools-plugins": true,
+    "modern-web-guidance@googlechrome": true
   },
   "extraKnownMarketplaces": {
     "j-dev-kit": {
       "source": {
         "source": "github",
         "repo": "JiHoon777/j-dev-kit"
+      }
+    },
+    "svelte": {
+      "source": {
+        "source": "github",
+        "repo": "sveltejs/ai-tools"
+      }
+    },
+    "chrome-devtools-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "ChromeDevTools/chrome-devtools-mcp"
+      }
+    },
+    "googlechrome": {
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
       }
     }
   }

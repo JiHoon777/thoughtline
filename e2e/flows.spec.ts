@@ -12,7 +12,8 @@ type Pt = { x: number; y: number };
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const mapTitle = (page: Page) => page.getByRole('textbox', { name: ko['title.aria'] });
-const onMap = (page: Page, text: string) => page.getByRole('main').getByText(text, { exact: true }).filter({ visible: true });
+const card = (page: Page, text: string) => page.getByRole('article', { name: text, exact: true });
+const topic = (page: Page, title: string) => page.getByRole('group', { name: title, exact: true });
 
 async function openApp(page: Page) {
   await page.goto('/');
@@ -95,8 +96,8 @@ test('처음 열면 예시 지도가 보인다', async ({ page }) => {
   await button(page, ko['gate.memory']).click();
 
   await expect(mapTitle(page)).toHaveValue(TOUR.name);
-  for (const s of TOUR.doc.sections) await expect(onMap(page, s.title)).toBeVisible();
-  for (const t of TOUR.doc.thoughts) await expect(onMap(page, t.text)).toBeVisible();
+  for (const s of TOUR.doc.sections) await expect(topic(page, s.title)).toBeVisible();
+  for (const t of TOUR.doc.thoughts) await expect(card(page, t.text)).toBeVisible();
 });
 
 test('새 지도를 만들고 이름을 바꾸면 지도 목록에 새 이름만 있다', async ({ page }) => {
@@ -127,8 +128,8 @@ test('주제를 만들고 Tab 과 Enter 로 생각을 잇는다', async ({ page 
   await page.keyboard.type('코루틴');
   await stopWritingAndDeselect(page);
 
-  await expect(onMap(page, '운영체제')).toBeVisible();
-  for (const t of ['프로세스', '스레드', '코루틴']) await expect(onMap(page, t)).toBeVisible();
+  await expect(topic(page, '운영체제')).toBeVisible();
+  for (const t of ['프로세스', '스레드', '코루틴']) await expect(card(page, t)).toBeVisible();
   await expect.poll(async () => shape(await saved(page, map))).toEqual({
     topics: ['운영체제'],
     thoughts: ['프로세스', '스레드', '코루틴'],
@@ -147,7 +148,7 @@ test('카드를 끌어 옮기고, 다른 카드에 잇는다', async ({ page }) 
   await stopWritingAndDeselect(page);
   await expect.poll(async () => shape(await saved(page, map))).toEqual({ topics: ['기억 장치'], thoughts: ['캐시', '디스크'], links: [] });
 
-  const disk = onMap(page, '디스크'), cache = onMap(page, '캐시'), DX = -120, DY = 140;
+  const disk = card(page, '디스크'), cache = card(page, '캐시'), DX = -120, DY = 140;
   const placed = await saved(page, map), at0 = nodeOf(placed, '디스크');
   const box0 = (await disk.boundingBox())!;
   const zoom = (box0.y - (await cache.boundingBox())!.y) / (at0.y - nodeOf(placed, '캐시').y);
@@ -173,19 +174,52 @@ test('Ctrl+Z 로 되돌리고 Ctrl+Shift+Z 로 다시 한다', async ({ page }) 
   await openApp(page);
   const text = TOUR.doc.thoughts.at(-1)!.text, before = shape(await saved(page, TOUR.name));
 
-  await onMap(page, text).click();
+  await card(page, text).click();
   await page.keyboard.press('Delete');
-  await expect(onMap(page, text)).toHaveCount(0);
+  await expect(card(page, text)).toHaveCount(0);
   await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).not.toContain(text);
   const deleted = shape(await saved(page, TOUR.name));
 
   await page.keyboard.press('Control+z');
-  await expect(onMap(page, text)).toBeVisible();
+  await expect(card(page, text)).toBeVisible();
   await expect.poll(async () => shape(await saved(page, TOUR.name))).toEqual(before);
 
   await page.keyboard.press('Control+Shift+Z');
-  await expect(onMap(page, text)).toHaveCount(0);
+  await expect(card(page, text)).toHaveCount(0);
   await expect.poll(async () => shape(await saved(page, TOUR.name))).toEqual(deleted);
+});
+
+test('빈 새 카드를 적다가 되돌리기 단추를 누르면 그 카드만 없어진다', async ({ page }) => {
+  await openApp(page);
+  const [kept, deleted] = TOUR.doc.thoughts.slice(-2).map((t) => t.text);
+  await card(page, deleted).click();
+  await page.keyboard.press('Delete');
+  await expect(card(page, deleted)).toHaveCount(0);
+
+  await card(page, kept).click();
+  await page.keyboard.press('Tab');
+  await expect(card(page, ko['thought.empty'])).toBeVisible();
+  await button(page, ko['undo']).click({ delay: 100 });
+  await expect(card(page, ko['thought.empty'])).toHaveCount(0);
+  await expect(card(page, deleted)).toHaveCount(0);
+});
+
+test('화면을 끄는 중에 누른 Tab 은 초점을 옮기지 않아서, 이어 친 글이 옆 패널의 단추를 누르지 않는다', async ({ page }) => {
+  await openApp(page);
+  const text = TOUR.doc.thoughts.at(-1)!.text;
+  await card(page, text).click();
+  await expect(button(page, ko['panel.delete'])).toBeVisible();
+
+  const stage = (await page.locator('#stage').boundingBox())!;
+  const blank = { x: stage.x + 30, y: stage.y + stage.height / 2 };
+  await page.mouse.move(blank.x, blank.y);
+  await page.mouse.down();
+  await page.mouse.move(blank.x + 20, blank.y, { steps: 5 });
+  await page.keyboard.press('Tab');
+  await expect(button(page, ko['panel.delete'])).not.toBeFocused();
+  await page.keyboard.press('Space');
+  await page.mouse.up();
+  await expect(card(page, text)).toBeVisible();
 });
 
 test('언어를 바꾸면 화면 글자가 영어로 바뀐다', async ({ page }) => {
@@ -206,11 +240,11 @@ test('바깥에서 지도가 바뀌면 새 카드가 보이고, Ctrl+Z 로 사�
   const text = '바깥에서 에이전트가 적은 생각';
   await writeOutside(page, TOUR.name, await tourWith(page, text));
 
-  await expect(onMap(page, text)).toBeVisible();
+  await expect(card(page, text)).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(ko['toast.added'].replace('{n}', '1'));
 
   await page.keyboard.press('Control+z');
-  await expect(onMap(page, text)).toHaveCount(0);
+  await expect(card(page, text)).toHaveCount(0);
   await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).not.toContain(text);
 });
 
@@ -230,20 +264,20 @@ test('지도 파일이 깨지면 지도가 잠긴다', async ({ page }) => {
 test('아직 알아채지 못한 바깥 변경도 저장할 때 지우지 않는다', async ({ page }) => {
   await openApp(page);
   const mine = TOUR.doc.thoughts.at(-1)!.text, theirs = '바깥에서 에이전트가 적은 생각';
-  await onMap(page, mine).click();
+  await card(page, mine).click();
   await writeUnnoticed(page, TOUR.name, await tourWith(page, theirs));
   await page.keyboard.press('Delete');
 
   await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).not.toContain(mine);
   expect(shape(await saved(page, TOUR.name)).thoughts).toContain(theirs);
-  await expect(onMap(page, theirs)).toBeVisible();
-  await expect(onMap(page, mine)).toHaveCount(0);
+  await expect(card(page, theirs)).toBeVisible();
+  await expect(card(page, mine)).toHaveCount(0);
 });
 
 test('카드를 잇달아 적는 동안 바깥에서 바뀌면 저장할 때 합치고, 다 적으면 보인다', async ({ page }) => {
   await openApp(page);
   const theirs = '바깥에서 에이전트가 적은 생각', before = shape(await saved(page, TOUR.name)).thoughts;
-  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await card(page, TOUR.doc.thoughts.at(-1)!.text).click();
   await page.keyboard.press('Tab');
   await page.keyboard.type('내가 적은 생각');
   await page.keyboard.press('Tab');
@@ -251,10 +285,10 @@ test('카드를 잇달아 적는 동안 바깥에서 바뀌면 저장할 때 합
 
   await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).toContain('내가 적은 생각');
   expect(shape(await saved(page, TOUR.name)).thoughts).toContain(theirs);
-  await expect(onMap(page, theirs)).toHaveCount(0);
+  await expect(card(page, theirs)).toHaveCount(0);
 
   await page.keyboard.press('Escape');
-  await expect(onMap(page, theirs)).toBeVisible();
+  await expect(card(page, theirs)).toBeVisible();
   const all = [...before, '내가 적은 생각', theirs].sort();
   await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts.sort()).toEqual(all);
 });
@@ -262,7 +296,7 @@ test('카드를 잇달아 적는 동안 바깥에서 바뀌면 저장할 때 합
 test('아직 알아채지 못한 사이 깨진 파일은 덮어쓰지 않고 지도를 잠근다', async ({ page }) => {
   await openApp(page);
   const broken = '{"nodes": [';
-  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await card(page, TOUR.doc.thoughts.at(-1)!.text).click();
   await writeUnnoticed(page, TOUR.name, broken);
   await page.keyboard.press('Delete');
 
@@ -273,7 +307,7 @@ test('아직 알아채지 못한 사이 깨진 파일은 덮어쓰지 않고 지
 test('아직 알아채지 못한 사이 파일이 비면 빈 지도로 덮어쓰지 않는다', async ({ page }) => {
   await openApp(page);
   const before = shape(await saved(page, TOUR.name)).thoughts;
-  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await card(page, TOUR.doc.thoughts.at(-1)!.text).click();
   await writeUnnoticed(page, TOUR.name, '');
   await page.keyboard.press('Delete');
 
@@ -284,7 +318,7 @@ test('아직 알아채지 못한 사이 파일이 비면 빈 지도로 덮어쓰
 test('카드를 적는 동안 파일이 깨져 있어도 끝까지 적을 수 있다', async ({ page }) => {
   await openApp(page);
   const good = await savedText(page, TOUR.name);
-  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await card(page, TOUR.doc.thoughts.at(-1)!.text).click();
   await page.keyboard.press('Tab');
   await page.keyboard.type('첫째');
   await page.keyboard.press('Tab');
@@ -300,7 +334,7 @@ test('다른 지도를 여는 동안 앞 지도에 한 변경도 저장한다', 
   await openApp(page);
   const mine = TOUR.doc.thoughts.at(-1)!.text;
   await writeUnnoticed(page, '여는 데 오래 걸리는 지도', '{"nodes": [');
-  await onMap(page, mine).click();
+  await card(page, mine).click();
   await button(page, ko['menu.open']).click();
   await button(page, '여는 데 오래 걸리는 지도').click();
   await page.keyboard.press('Delete');

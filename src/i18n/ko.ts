@@ -125,6 +125,7 @@ const ko = {
   'toast.redrawn': '바깥에서 고친 내용을 다시 그렸어요',
   'toast.gone': '「{name}」 지도가 폴더에서 사라졌어요',
   'toast.agentsFailed': 'AGENTS.md를 만들지 못했어요. {error}',
+  'toast.watchFailed': '바깥에서 고친 것이 바로 보이지 않아요. {error}',
   'toast.exists': '「{name}」 지도가 이미 있어요',
   'toast.renameFailed': '이름을 바꾸지 못했어요. {error}',
   'toast.revealFailed': '폴더를 열지 못했어요. {error}',

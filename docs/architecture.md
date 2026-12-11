@@ -84,7 +84,7 @@ src/
 2. `canvas/keymap.ts`가 키를 `addThoughtAfter` 명령으로 바꾼다.
 3. `DocStore.apply`가 명령을 돌리고 새 문서를 히스토리 한 단계로 남긴다. 변경의 출처는 `person`이다.
 4. `EditorState`가 구독으로 새 문서를 받아 `$state.raw`에 넣는다. Svelte가 바뀐 카드만 다시 그린다.
-5. `session`이 저장을 예약하고, 300ms 뒤 `serializeCanvas` 결과를 `FolderFS.write`로 쓴다. 쓰기 직전에 파일을 다시 읽어, 감시가 아직 알리지 않은 바깥 변경이 있으면 먼저 합친다. 저장, 다시 읽기, 이름 바꾸기는 한 번에 하나씩 한다.
+5. `session`이 저장을 예약하고, 300ms 뒤 `serializeCanvas` 결과를 `FolderFS.write`로 쓴다. 쓰기 직전에 파일을 다시 읽어, 감시가 아직 알리지 않은 바깥 변경이 있으면 먼저 합친다. 빈 파일은 쓰다 만 것으로 보고 합치지 않는다. 저장, 다시 읽기, 지도 열기, 이름 바꾸기는 한 번에 하나씩 한다.
 
 드래그처럼 여러 번 바뀌는 동작은 시작할 때 표시를 두고 끝날 때 한 단계로 합친다. tldraw의 `squashToMark`와 같은 생각이다.
 

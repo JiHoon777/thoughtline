@@ -269,3 +269,73 @@ test('아직 알아채지 못한 사이 깨진 파일은 덮어쓰지 않고 지
   await expect(page.getByRole('alert')).toContainText(ko['err.title']);
   expect(await savedText(page, TOUR.name)).toBe(broken);
 });
+
+test('아직 알아채지 못한 사이 파일이 비면 빈 지도로 덮어쓰지 않는다', async ({ page }) => {
+  await openApp(page);
+  const before = shape(await saved(page, TOUR.name)).thoughts;
+  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await writeUnnoticed(page, TOUR.name, '');
+  await page.keyboard.press('Delete');
+
+  await expect.poll(() => savedText(page, TOUR.name)).not.toBe('');
+  expect(shape(await saved(page, TOUR.name)).thoughts).toHaveLength(before.length - 1);
+});
+
+test('카드를 적는 동안 파일이 깨져 있어도 끝까지 적을 수 있다', async ({ page }) => {
+  await openApp(page);
+  const good = await savedText(page, TOUR.name);
+  await onMap(page, TOUR.doc.thoughts.at(-1)!.text).click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('첫째');
+  await page.keyboard.press('Tab');
+  await writeUnnoticed(page, TOUR.name, '{"nodes": [');
+  await page.keyboard.type('파일이 깨진 동안 적은 긴 생각', { delay: 100 });
+  await writeUnnoticed(page, TOUR.name, good);
+  await page.keyboard.press('Escape');
+
+  await expect.poll(async () => shape(await saved(page, TOUR.name)).thoughts).toEqual(expect.arrayContaining(['첫째', '파일이 깨진 동안 적은 긴 생각']));
+});
+
+test('다른 지도를 여는 동안 앞 지도에 한 변경도 저장한다', async ({ page }) => {
+  await openApp(page);
+  const mine = TOUR.doc.thoughts.at(-1)!.text;
+  await writeUnnoticed(page, '여는 데 오래 걸리는 지도', '{"nodes": [');
+  await onMap(page, mine).click();
+  await button(page, ko['menu.open']).click();
+  await button(page, '여는 데 오래 걸리는 지도').click();
+  await page.keyboard.press('Delete');
+
+  await expect(page.getByRole('alert')).toContainText(ko['err.title']);
+  expect((await saved(page, TOUR.name)).nodes.filter((n) => n.text?.startsWith(mine))).toEqual([]);
+});
+
+test('폴더에서 이름을 바꾸는 중에 감시가 돌아도 지도를 놓치지 않는다', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = async () => {
+      const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('maps', { create: true });
+      const out = await (await dir.getFileHandle('map.canvas', { create: true })).createWritable();
+      await out.write('{"nodes":[],"edges":[]}');
+      await out.close();
+      return dir;
+    };
+    const remove = FileSystemDirectoryHandle.prototype.removeEntry;
+    FileSystemDirectoryHandle.prototype.removeEntry = async function (name) {
+      await remove.call(this, name);
+      await new Promise((r) => setTimeout(r, 2000));
+    };
+  });
+  await page.goto('/');
+  await button(page, ko['gate.pick']).click();
+  await expect(mapTitle(page)).toHaveValue('map');
+
+  await mapTitle(page).fill('Map');
+  await mapTitle(page).press('Enter');
+  const files = () => page.evaluate(async () => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('maps'), names: string[] = [];
+    for await (const name of dir.keys()) if (name.endsWith('.canvas')) names.push(name);
+    return names;
+  });
+  await expect.poll(files, { timeout: 10_000 }).toContain('Map.canvas');
+  expect(await files()).toEqual(['Map.canvas']);
+  await expect(mapTitle(page)).toHaveValue('Map');
+});

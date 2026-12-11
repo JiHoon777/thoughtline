@@ -47,7 +47,7 @@ export class Editor implements Handlers {
 
   sel = $state.raw<Selected | null>(null);
   editing = $state.raw<Editing | null>(null);
-  dragging = $state.raw<'view' | 'thing' | null>(null);
+  dragging = $state.raw<'view' | 'thing' | 'link' | null>(null);
   pulledLink = $state.raw<{ from: string; to: Pt } | null>(null);
   replay = $state.raw<Replay | null>(null);
   locked = $state(true);
@@ -293,6 +293,7 @@ export class Editor implements Handlers {
   }
 
   newThought() {
+    this.finish();
     if (this.readOnly) return;
     if (this.sel && this.sel.kind !== 'link' && this.has(this.sel)) return this.addToSelected();
     const p = this.center();
@@ -344,8 +345,8 @@ export class Editor implements Handlers {
   }
 
   startReplay() {
-    if (!this.doc.thoughts.length) return this.say('toast.noReplay');
     this.finish();
+    if (!this.doc.thoughts.length) return this.say('toast.noReplay');
     this.stopReplay();
     this.sel = null;
     const order = ordered(this.doc).map((th) => th.id);
@@ -421,12 +422,13 @@ export class Editor implements Handlers {
   }
 
   drag(target: Target, from: Pt, to: Pt) {
+    if (this.editing) return;
     this.grabbed ??= { at: toMap(this.cam, from), cam: this.cam };
     if (target.k === 'blank' || this.readOnly) {
       this.dragging = 'view';
       return this.look(pan(this.grabbed.cam, to.x - from.x, to.y - from.y));
     }
-    this.dragging = 'thing';
+    this.dragging = target.k === 'handle' ? 'link' : 'thing';
     const at = toMap(this.cam, to), dx = at.x - this.grabbed.at.x, dy = at.y - this.grabbed.at.y;
     if (target.k === 'card') {
       const th = thoughtOf(this.doc, target.id);
@@ -444,8 +446,7 @@ export class Editor implements Handlers {
   }
 
   drop(target: Target, _from: Pt, to: Pt) {
-    const moved = this.preview ?? this.doc, at = toMap(this.cam, to), editable = !this.readOnly;
-    this.letGo();
+    const editable = !!this.dragging && !this.readOnly, at = toMap(this.cam, to), moved = this.letGo();
     if (editable && target.k === 'card') this.dropCard(moved, target.id, at);
     else if (editable && target.k === 'topic') this.store.apply(moved);
     else if (editable && target.k === 'handle') this.dropArrow(target.id, at);
@@ -465,14 +466,15 @@ export class Editor implements Handlers {
   }
 
   abort() {
-    const moved = this.preview;
-    this.letGo();
-    if (moved) this.store.apply(moved);
+    this.store.apply(this.letGo());
     this.idle();
   }
 
   private letGo() {
-    this.preview = this.pulledLink = this.grabbed = this.dragging = null;
+    const moved = this.dragging === 'thing' ? this.preview : null;
+    if (moved) this.preview = null;
+    this.pulledLink = this.grabbed = this.dragging = null;
+    return moved ?? this.doc;
   }
 
   pinch(from: [Pt, Pt], to: [Pt, Pt], starting: boolean) {

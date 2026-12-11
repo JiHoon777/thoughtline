@@ -15,7 +15,7 @@ export interface Handlers {
   tap(target: Target, p: Pt, double: boolean): void;
   drag(target: Target, from: Pt, to: Pt): void;
   drop(target: Target, from: Pt, to: Pt): void;
-  // The press ended as neither: the system took the pointer away, or a second finger came down.
+  // The press ended as neither: the system took the pointer away, a second finger came down, or the browser never said it ended.
   abort(): void;
   pinch(from: [Pt, Pt], to: [Pt, Pt], starting: boolean): void;
 }
@@ -35,9 +35,9 @@ export class Gestures {
 
   down(finger: number, p: Pt, target: Target) {
     this.fingers.set(finger, p);
+    if (this.held) this.on.abort();
+    this.held = null;
     if (this.fingers.size === 2) {
-      if (this.held) this.on.abort();
-      this.held = null;
       this.pinching = this.two();
       this.on.pinch(this.pinching, this.pinching, true);
     } else if (this.fingers.size === 1 && this.on.press(target)) this.held = { target, from: p, dragging: false };
@@ -57,7 +57,7 @@ export class Gestures {
     const h = this.release(finger);
     if (!h) return;
     if (h.dragging) this.on.drop(h.target, h.from, p);
-    else this.on.tap(h.target, p, this.isDouble(p, now));
+    else this.on.tap(h.target, p, h.target.k !== 'handle' && this.isDouble(p, now));
   }
 
   cancel(finger: number) {

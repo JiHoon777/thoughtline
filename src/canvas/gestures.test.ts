@@ -64,6 +64,25 @@ describe('손짓', () => {
     expect(seen.map((s) => (s as string[])[0])).toEqual(['tap', 'tap', 'tap']);
   });
 
+  it('손잡이를 누른 것은 두 번 누르기로 세지 않는다', () => {
+    const { g, seen, tap } = stage();
+    for (const now of [1000, 1100]) {
+      g.down(1, P(100), { k: 'handle', id: 'a', mode: 'next' });
+      g.up(1, P(100), now);
+    }
+    tap(100, 1200);
+    expect(seen.map((s) => (s as string[])[0])).toEqual(['tap', 'tap', 'tap']);
+  });
+
+  it('떼었다는 소식이 오지 않았으면, 다음에 누를 때 앞의 것을 그만둔다', () => {
+    const { g, seen } = stage();
+    g.down(1, P(100), CARD);
+    g.move(1, P(120));
+    g.down(1, P(300), BLANK);
+    g.up(1, P(300), 0);
+    expect(seen).toEqual([['drag', 'a', 100, 120], ['abort'], ['tap', 'blank', 300]]);
+  });
+
   it('끌다가 둘째 손가락이 닿으면 끌기를 그만두고 두 손가락 확대가 된다', () => {
     const { g, seen } = stage();
     g.down(1, P(100), CARD);

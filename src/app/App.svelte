@@ -56,7 +56,7 @@
   };
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.isComposing || e.keyCode === 229 || editor.dragging) return;
+    if (e.isComposing || e.keyCode === 229) return;
     const focused = e.target instanceof Element ? e.target : null;
     const action = actionFor(
       { key: e.key, code: e.code, shift: e.shiftKey, mod: e.ctrlKey || e.metaKey },
@@ -72,7 +72,7 @@
     );
     if (!action) return;
     e.preventDefault();
-    ACTIONS[action](focused);
+    if (!editor.dragging) ACTIONS[action](focused);
   }
 
   function onpointerdown(e: PointerEvent) {

@@ -16,8 +16,10 @@
   }
 
   async function rename() {
-    if (newName !== null) await shell.session.rename(newName);
-    newName = null;
+    const name = newName;
+    if (name === null) return;
+    await shell.session.rename(name);
+    if (newName === name) newName = null;
   }
 
   function toggle() {

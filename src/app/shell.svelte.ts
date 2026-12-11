@@ -131,7 +131,7 @@ export class Shell {
       case 'taken':
         return this.say('toast.exists', { name: e.name });
       case 'failed':
-        return this.say(({ save: 'toast.saveFailed', rename: 'toast.renameFailed', files: 'toast.agentsFailed' } as const)[e.what], { error: textOf(e.error) });
+        return this.say(({ save: 'toast.saveFailed', rename: 'toast.renameFailed', files: 'toast.agentsFailed', watch: 'toast.watchFailed' } as const)[e.what], { error: textOf(e.error) });
     }
   }
 

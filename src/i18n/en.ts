@@ -126,6 +126,7 @@ const en: Record<Key, string> = {
   'toast.redrawn': 'Redrawn with changes made outside',
   'toast.gone': 'The map “{name}” is no longer in the folder',
   'toast.agentsFailed': 'Couldn’t create AGENTS.md. {error}',
+  'toast.watchFailed': 'Changes made outside won’t show right away. {error}',
   'toast.exists': 'A map called “{name}” already exists',
   'toast.renameFailed': 'Couldn’t rename. {error}',
   'toast.revealFailed': 'Couldn’t show the folder. {error}',

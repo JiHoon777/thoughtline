@@ -119,6 +119,41 @@ describe('끌기', () => {
     expect(store.canUndo).toBe(false);
   });
 
+  it('누르고 있는 사이에 새 생각을 적기 시작하면, 그대로 끌어 놓아도 적던 것이 남는다', () => {
+    for (const held of [BLANK, card('a')]) {
+      const { editor, g, press, tap, texts, write, at } = open();
+      tap(card('a'));
+      press(held, { x: 110, y: 110 });
+      editor.addToSelected();
+      g.move(1, { x: 400, y: 400 });
+      g.up(1, { x: 400, y: 400 }, 9000);
+      write('적던 글');
+      expect(texts()).toEqual(['a', 'b', 'c', '적던 글']);
+      expect(at('a')).toEqual({ x: 100, y: 100 });
+    }
+  });
+
+  it('선을 끄는 동안에는 옆 패널이 그대로 있다', () => {
+    const { editor, g, press, tap } = open();
+    tap(card('a'));
+    press({ k: 'handle', id: 'a', mode: 'next' }, { x: 320, y: 130 });
+    g.move(1, { x: 500, y: 600 });
+    expect(editor.pulledLink).not.toBeNull();
+    expect(editor.panelThought?.id).toBe('a');
+  });
+
+  it('놓았다는 소식이 오지 않아도 다음에 누르면 풀리고, 그다음 끌기는 제자리에서 시작한다', () => {
+    const { editor, g, press, drag, at } = open();
+    press(card('a'), { x: 110, y: 110 });
+    g.move(1, { x: 160, y: 130 });
+    press(BLANK, FAR_AWAY);
+    expect(editor.busy).toBe(false);
+    g.up(1, FAR_AWAY, 9000);
+    expect(at('a')).toEqual({ x: 150, y: 120 });
+    drag(card('a'), { x: 160, y: 130 }, { x: 170, y: 160 });
+    expect(at('a')).toEqual({ x: 160, y: 150 });
+  });
+
   it('제자리에 도로 놓으면 되돌릴 것이 생기지 않는다', () => {
     const { store, editor, g, press } = open();
     press(card('a'), { x: 110, y: 110 });
@@ -186,6 +221,21 @@ describe('적기', () => {
       expect(editor.editing).toBeNull();
       expect(texts()).toEqual(['앞서 고친 글', 'b', 'c']);
     }
+  });
+
+  it('적던 채로 생각을 더하면, 적던 것을 끝내고 거기에 잇는다', () => {
+    const { editor, store } = open(emptyDoc());
+    editor.newTopic();
+    editor.typed('운영체제');
+    editor.newThought();
+    editor.typed('프로세스');
+    editor.newThought();
+    editor.typed('스레드');
+    editor.finish();
+    expect(store.doc.sections.map((s) => s.title)).toEqual(['운영체제']);
+    const [a, b] = store.doc.thoughts;
+    expect([a.text, b.text]).toEqual(['프로세스', '스레드']);
+    expect(store.doc.links).toMatchObject([{ from: a.id, to: b.id }]);
   });
 
   it('줄마다 앞뒤 빈칸과 빈 줄을 뺀다. 주제 이름은 한 줄로 만든다', () => {
@@ -400,5 +450,13 @@ describe('재생', () => {
     editor.startReplay();
     expect(editor.replay).toBeNull();
     expect(say).toHaveBeenCalledWith('toast.noReplay');
+  });
+
+  it('첫 생각을 적던 채로 재생하면 그 생각부터 재생한다', () => {
+    const { editor } = open(emptyDoc());
+    editor.start('운영체제');
+    editor.typed('프로세스');
+    editor.startReplay();
+    expect(editor.replay?.order).toHaveLength(1);
   });
 });

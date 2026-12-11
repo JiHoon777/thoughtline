@@ -10,7 +10,7 @@
   const doc = $derived(editor.shown);
   const topic = $derived(sectionOf(doc, thought.sid));
   const place = $derived({ total: doc.thoughts.length, n: ordered(doc).indexOf(thought) + 1 });
-  const found = (ids: string[]) => ids.map((id) => thoughtOf(doc, id)).filter((th) => !!th);
+  const found = (ids: string[]) => [...new Set(ids)].map((id) => thoughtOf(doc, id)).filter((th) => !!th);
   const prev = $derived(found(doc.links.filter((l) => l.to === thought.id).map((l) => l.from)));
   const next = $derived(found(doc.links.filter((l) => l.from === thought.id).map((l) => l.to)));
 

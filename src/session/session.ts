@@ -30,7 +30,7 @@ export type SessionEvent =
   | { k: 'gone'; name: string } // the open map is no longer in the folder
   | { k: 'missing'; name: string } // the map to open is not in the folder
   | { k: 'taken'; name: string } // another map has the new name
-  | { k: 'failed'; what: 'save' | 'rename' | 'files'; error: unknown };
+  | { k: 'failed'; what: 'save' | 'rename' | 'files' | 'watch'; error: unknown };
 
 type Found = { k: 'bad'; text: string; error: unknown } | ({ k: 'ok'; text: string } & Parsed);
 
@@ -86,7 +86,11 @@ export class Session {
     }
     this.emit({ k: 'state' });
     await this.openMap(last && this.names.includes(last) ? last : this.names[0]);
-    this.unwatch = await vault.watch((names) => void this.onDiskChange(names));
+    try {
+      this.unwatch = await vault.watch((names) => void this.onDiskChange(names));
+    } catch (error) {
+      this.emit({ k: 'failed', what: 'watch', error });
+    }
   }
 
   openMap(name: string, created = false) {

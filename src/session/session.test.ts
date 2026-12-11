@@ -290,6 +290,16 @@ describe('바깥 변경', () => {
     expect(events).toEqual([{ k: 'opened', created: true }, { k: 'gone', name: '가' }]);
   });
 
+  it('폴더를 지켜볼 수 없으면 지도는 열고, 그렇다고 알린다', async () => {
+    const { session, events } = await start();
+    const error = new Error('막힘'), other = Object.assign(new MemoryFolder(), { watch: () => Promise.reject(error) });
+    const opening = session.useFolder(other, STARTER, null);
+    await settle();
+    await opening;
+    expect(session.map).toBe('가');
+    expect(events).toEqual([{ k: 'opened', created: false }, { k: 'failed', what: 'watch', error }]);
+  });
+
   it('다른 폴더를 열면 앞 폴더의 변경은 보지 않는다', async () => {
     const { session, events } = await start();
     const other = Object.assign(new MemoryFolder(), { watch: async () => () => {} });

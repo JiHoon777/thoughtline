@@ -189,6 +189,39 @@ test('Ctrl+Z 로 되돌리고 Ctrl+Shift+Z 로 다시 한다', async ({ page }) 
   await expect.poll(async () => shape(await saved(page, TOUR.name))).toEqual(deleted);
 });
 
+test('빈 새 카드를 적다가 되돌리기 단추를 누르면 그 카드만 없어진다', async ({ page }) => {
+  await openApp(page);
+  const [kept, deleted] = TOUR.doc.thoughts.slice(-2).map((t) => t.text);
+  await card(page, deleted).click();
+  await page.keyboard.press('Delete');
+  await expect(card(page, deleted)).toHaveCount(0);
+
+  await card(page, kept).click();
+  await page.keyboard.press('Tab');
+  await expect(card(page, ko['thought.empty'])).toBeVisible();
+  await button(page, ko['undo']).click({ delay: 100 });
+  await expect(card(page, ko['thought.empty'])).toHaveCount(0);
+  await expect(card(page, deleted)).toHaveCount(0);
+});
+
+test('화면을 끄는 중에 누른 Tab 은 초점을 옮기지 않아서, 이어 친 글이 옆 패널의 단추를 누르지 않는다', async ({ page }) => {
+  await openApp(page);
+  const text = TOUR.doc.thoughts.at(-1)!.text;
+  await card(page, text).click();
+  await expect(button(page, ko['panel.delete'])).toBeVisible();
+
+  const stage = (await page.locator('#stage').boundingBox())!;
+  const blank = { x: stage.x + 30, y: stage.y + stage.height / 2 };
+  await page.mouse.move(blank.x, blank.y);
+  await page.mouse.down();
+  await page.mouse.move(blank.x + 20, blank.y, { steps: 5 });
+  await page.keyboard.press('Tab');
+  await expect(button(page, ko['panel.delete'])).not.toBeFocused();
+  await page.keyboard.press('Space');
+  await page.mouse.up();
+  await expect(card(page, text)).toBeVisible();
+});
+
 test('언어를 바꾸면 화면 글자가 영어로 바뀐다', async ({ page }) => {
   await openApp(page);
   await expect(button(page, ko['play'])).toBeVisible();

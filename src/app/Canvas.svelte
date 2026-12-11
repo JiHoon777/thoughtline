@@ -59,7 +59,7 @@
 
 <div
   id="stage"
-  role="application"
+  role="region"
   aria-label={t('stage.aria')}
   class={{ ro: editor.readOnly, playing: editor.replay, far: editor.far, glide: editor.gliding, panning: editor.dragging === 'view' }}
   style:background-size="{grid}px {grid}px"

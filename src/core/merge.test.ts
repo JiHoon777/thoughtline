@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { merge } from './format';
+import { merge } from './merge';
 import { emptyDoc, type Doc, type Thought } from './model';
 
 const thought = (id: string, text = id, sid = ''): Thought => ({ id, sid, text, note: '', x: 0, y: 0, by: null, n: 0 });

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 
 // Tauri expects a fixed dev port and serves the built files from dist/.
@@ -11,4 +12,5 @@ export default defineConfig({
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   base: './',
   build: { target: 'es2022', outDir: 'dist' },
+  test: { include: ['src/**/*.test.ts'] },
 });

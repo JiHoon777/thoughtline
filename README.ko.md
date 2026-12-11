@@ -57,13 +57,15 @@ JSON Canvas 1.0에 선택 필드 두 개를 더했어요.
 
 ## 개발
 
-Node 20 이상과 pnpm이 필요해요. 데스크톱 앱은 Rust와 [Tauri 준비물](https://tauri.app/start/prerequisites/)도 필요해요.
+Node 22.12 이상과 pnpm이 필요해요. 데스크톱 앱은 Rust와 [Tauri 준비물](https://tauri.app/start/prerequisites/)도 필요해요.
 
 ```sh
 pnpm install
 pnpm dev          # 웹: http://localhost:1420
 pnpm tauri dev    # 데스크톱 앱
 pnpm build        # 웹 빌드 (dist/)
+pnpm test         # 단위 테스트
+pnpm test:e2e     # 브라우저 테스트 (설치된 Google Chrome으로 돌려요)
 pnpm tauri build  # 데스크톱 설치 파일
 ```
 
@@ -74,6 +76,7 @@ src/
   ui/        캔버스 편집기와 스타일
   i18n/      한국어, 영어
   main.ts    앱 껍데기: 폴더 열기, 저장, 바깥 변경 따라가기
+e2e/         브라우저 테스트
 src-tauri/   데스크톱 껍데기
 ```
 

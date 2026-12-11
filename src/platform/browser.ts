@@ -5,6 +5,7 @@
 import type { FolderFS } from '../core/folder';
 
 const DB = 'thoughtline', STORE = 'handles', KEY = 'folder';
+export const POLL_MS = 1500;
 
 function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -61,12 +62,19 @@ export class BrowserFolder implements FolderFS {
     if (from.toLowerCase() === to.toLowerCase()) {
       const tmp = `.${to}.${Date.now().toString(36)}`;
       await this.move(from, tmp);
-      await this.move(tmp, to);
+      try {
+        await this.move(tmp, to);
+      } catch (e) {
+        // Put it back: the app does not list the temporary name, so the map would look lost.
+        await this.dir.removeEntry(to).catch(() => {});
+        await this.move(tmp, from);
+        throw e;
+      }
     } else await this.move(from, to);
   }
   // Browsers cannot watch a folder everywhere yet, so compare modification stamps every 1.5 s.
   async watch(onChange: (files: string[]) => void) {
-    let prev = await this.stamps(), busy = false;
+    let prev = await this.stamps(), busy = false, stopped = false;
     const iv = window.setInterval(async () => {
       if (busy || document.hidden) return;
       busy = true;
@@ -74,11 +82,14 @@ export class BrowserFolder implements FolderFS {
         const now = await this.stamps();
         const changed = [...new Set([...now.keys(), ...prev.keys()])].filter((n) => now.get(n) !== prev.get(n));
         prev = now;
-        if (changed.length) onChange(changed);
+        if (changed.length && !stopped) onChange(changed);
       } catch {}
       busy = false;
-    }, 1500);
-    return () => clearInterval(iv);
+    }, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(iv);
+    };
   }
   private async stamps() {
     const m = new Map<string, string>();

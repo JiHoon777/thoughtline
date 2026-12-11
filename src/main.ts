@@ -44,16 +44,38 @@ function scheduleSave() {
   saveT = window.setTimeout(flush, 300);
 }
 
-async function flush() {
+// Saving, reloading, opening and renaming take turns, so none of them sees what another is halfway through.
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn(job: () => Promise<void>) {
+  const p = turn.then(job);
+  turn = p.catch(() => {});
+  return p;
+}
+
+const flush = () => inTurn(save);
+
+async function save() {
   clearTimeout(saveT);
   if (!dirty || broken || !cur || !vault) return;
   dirty = false;
-  const d = ed.getDoc(), text = serializeCanvas(d);
-  if (text === lastText) return;
-  lastText = text;
-  base = clone(d);
   try {
+    // Someone may have written the file without the watcher noticing yet: saving over it would wipe that out.
+    const theirs = await readOutside();
+    if (theirs && ed.isBusy()) {
+      if (theirs.kind === 'bad') return scheduleSave(); // locking the map now would cut the typing short
+      pending = true; // the file gets both sides now, the screen when the person is done
+      const mine = clone(ed.getDoc());
+      await vault.write(cur, serializeCanvas(merge(base!, mine, theirs.doc).doc));
+      base = mine;
+      return;
+    }
+    if (theirs) takeIn(theirs);
+    if (broken) return;
+    const d = clone(ed.getDoc()), text = serializeCanvas(d);
+    if (text === lastText) return;
     await vault.write(cur, text);
+    lastText = text;
+    base = d;
   } catch (e) {
     dirty = true;
     ed.toast(t('toast.saveFailed', { error: errText(e) }));
@@ -62,31 +84,44 @@ async function flush() {
 
 // ---- loading
 
-type Read = { kind: 'gone' } | { kind: 'bad'; text: string; error: string } | ({ kind: 'ok'; text: string } & Parsed);
+type Found = { kind: 'bad'; text: string; error: string } | ({ kind: 'ok'; text: string } & Parsed);
+type Read = { kind: 'gone' } | Found;
 
 async function readMap(name: string, retry = true): Promise<Read> {
   const text = await vault!.read(name);
   if (text == null) return { kind: 'gone' };
+  let r: Read;
   try {
-    return { kind: 'ok', text, ...parseCanvas(text) };
+    r = { kind: 'ok', text, ...parseCanvas(text) };
   } catch (e) {
-    // A writer may be halfway through the file; look once more before calling it broken.
-    if (retry) {
-      await sleep(400);
-      return readMap(name, false);
-    }
-    return { kind: 'bad', text, error: errText(e) };
+    r = { kind: 'bad', text, error: errText(e) };
   }
+  // A writer may be halfway through the file; look once more before calling it broken or empty.
+  if (retry && (r.kind === 'bad' || !text.trim())) {
+    await sleep(400);
+    return readMap(name, false);
+  }
+  return r;
 }
 
-async function openMap(name: string) {
-  await flush();
+// What someone else wrote into the open map since it was last read or saved.
+// An empty file is one its writer has not filled yet, not a map someone cleared.
+async function readOutside(): Promise<Found | null> {
+  const r = await readMap(cur);
+  return r.kind === 'gone' || r.text === lastText || !r.text.trim() ? null : r;
+}
+
+const openMap = (name: string) => inTurn(() => open(name));
+
+async function open(name: string) {
+  await save();
   H.clear();
   const r = await readMap(name);
   if (r.kind === 'gone') {
     ed.toast(t('toast.notFound', { name }));
     return;
   }
+  await save(); // the person may have gone on changing the old map while the new one was read
   cur = name;
   localStorage.setItem(LAST_KEY, name);
   pending = false;
@@ -107,12 +142,19 @@ async function openMap(name: string) {
   if (r.changed) scheduleSave();
 }
 
-// The open map changed on disk: merge it in, keeping what the person changed since the last save.
-async function reload() {
-  pending = false;
-  if (!vault || !cur) return;
-  const r = await readMap(cur);
-  if (r.kind === 'gone' || r.text === lastText) return;
+// The open map changed on disk.
+const reload = () =>
+  inTurn(async () => {
+    pending = false;
+    if (!vault || !cur) return;
+    const theirs = await readOutside();
+    if (!theirs) return;
+    if (ed.isBusy()) pending = true;
+    else takeIn(theirs);
+  });
+
+// Merges what someone else wrote into the open map, keeping what the person changed since the last save.
+function takeIn(r: Found) {
   lastText = r.text;
   if (r.kind === 'bad') {
     broken = true;
@@ -137,24 +179,23 @@ async function reload() {
 
 async function onDiskChange(changed: string[]) {
   if (!vault) return;
-  try {
-    names = await vault.maps();
-  } catch {}
-  if (!$('mMenu').hidden) renderMenu();
-  if (!cur) return;
-  if (!names.includes(cur)) {
+  let gone = '';
+  await inTurn(async () => {
+    names = await vault!.maps().catch(() => names);
+    if (!cur || names.includes(cur)) return;
     // Deleted or renamed outside the app.
-    const gone = cur;
+    gone = cur;
     cur = '';
     dirty = false;
+  });
+  if (!$('mMenu').hidden) renderMenu();
+  if (gone) {
     if (names.length) await openMap(names[0]);
     else await newMap();
     ed.toast(t('toast.gone', { name: gone }));
     return;
   }
-  if (!changed.includes(cur)) return;
-  if (ed.isBusy()) pending = true;
-  else await reload();
+  if (changed.includes(cur)) await reload();
 }
 
 // ---- folder
@@ -231,16 +272,17 @@ async function renameTo(raw: string) {
     ed.toast(t('toast.exists', { name }));
     return setTitle();
   }
-  await flush();
-  const old = cur;
-  cur = name; // set first so the watcher already sees the new name as the open map
-  try {
-    await vault.rename(old, name);
-    localStorage.setItem(LAST_KEY, name);
-  } catch (e) {
-    cur = old;
-    ed.toast(t('toast.renameFailed', { error: errText(e) }));
-  }
+  const v = vault, old = cur;
+  await inTurn(async () => {
+    await save();
+    try {
+      await v.rename(old, name);
+      cur = name;
+      localStorage.setItem(LAST_KEY, name);
+    } catch (e) {
+      ed.toast(t('toast.renameFailed', { error: errText(e) }));
+    }
+  });
   names = await vault.maps().catch(() => names);
   setTitle();
 }

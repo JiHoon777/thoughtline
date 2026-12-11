@@ -71,7 +71,7 @@ export interface Parsed {
   changed: boolean; // the app filled something in (positions, ids) and should save
 }
 
-export function parseCanvas(src: string): Parsed {
+export function parseCanvas(src: string, newId: () => string = uid): Parsed {
   let raw: unknown;
   try {
     raw = JSON.parse(src.replace(/^﻿/, '') || '{}');
@@ -95,7 +95,7 @@ export function parseCanvas(src: string): Parsed {
       continue;
     }
     if (!id || ids.has(id)) {
-      id = 'n' + uid();
+      id = 'n' + newId();
       changed = true;
     }
     ids.add(id);
@@ -143,7 +143,7 @@ export function parseCanvas(src: string): Parsed {
     const from = str(e.fromNode), to = str(e.toNode);
     let id = str(e.id);
     if (!id || eids.has(id)) {
-      id = 'e' + uid();
+      id = 'e' + newId();
       changed = true;
     }
     eids.add(id);

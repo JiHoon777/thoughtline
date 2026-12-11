@@ -57,13 +57,15 @@ Agents may leave out `x`, `y`, `width` and `height`. The app places such cards n
 
 ## Develop
 
-You need Node 20+ and pnpm. The desktop app also needs Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+You need Node 22.12+ and pnpm. The desktop app also needs Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
 pnpm install
 pnpm dev          # web app at http://localhost:1420
 pnpm tauri dev    # desktop app
 pnpm build        # web build in dist/
+pnpm test         # unit tests
+pnpm test:e2e     # browser tests, in the Google Chrome you have installed
 pnpm tauri build  # desktop installers
 ```
 
@@ -74,6 +76,7 @@ src/
   ui/        the canvas editor and styles
   i18n/      Korean and English
   main.ts    app shell: opens the folder, saves, follows outside changes
+e2e/         browser tests
 src-tauri/   desktop shell
 ```
 

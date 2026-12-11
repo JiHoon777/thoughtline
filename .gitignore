@@ -4,6 +4,8 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 .DS_Store
+test-results/
+playwright-report/
 .vscode/*
 !.vscode/extensions.json
 

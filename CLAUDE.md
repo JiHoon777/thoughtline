@@ -10,7 +10,7 @@
 ## 작업 설정
 - stack: frontend
 - 기준 브랜치: main
-- 검증 명령: `pnpm build` (타입 검사와 웹 빌드)
+- 검증 명령: `pnpm build && pnpm test` (타입 검사, 웹 빌드, 단위 테스트)
 - `src-tauri/`를 고쳤으면 `cargo check --manifest-path src-tauri/Cargo.toml`도 돌린다
 - 문서 언어: 한국어
 - 아키텍처 문서: `docs/architecture.md`. 층이나 상태의 주인을 바꾸면 이 문서도 같이 고친다
